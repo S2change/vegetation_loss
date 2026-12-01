@@ -32,10 +32,20 @@ else:
 
 seednumber = 42
 #LearningRate = 0.01 # mc: was  0.01 # see below
-EPOCH = 50 # testes #100
+EPOCH   = 100  # testes #100
+PATIENCE = 10  # early stopping: halt if val Cuts F1 does not improve for this many epochs
 #----------------------- weights for loss function
 ALPHA=0.45 #CE_loss vs DICE_loss weight in the overall objective function for training; you can experiment with different values for alpha to see how it affects training performance and model learning, especially in terms of how well the model learns from the imbalanced classes in your dataset; for example, if you find that the model is struggling to learn from the rarer classes, you might try increasing the weight of the dice loss (which can help with imbalanced data) by using a lower value for alpha, such as 0.5 or 0.3, to give more emphasis to the dice loss during training; conversely, if you find that the model is learning well from all classes and you want to prioritize overall accuracy, you might try a higher value for alpha, such as 0.9, to give more emphasis to the cross-entropy loss during training
 BOUNDARY_LOSS_WEIGHT=0.1
+COMPACT_LOSS_WEIGHT=0.05  # weight of the Cuts compactness loss in bacdm/train.py (fills holes inside predicted Cuts patches)
+
+# post processing with test.py
+MIN_PATCH_SIZE = 25   # minimum viable patch in pixels
+CLOSING_RADIUS_DEFAULT  = 1
+_CLOSING_RADIUS_BY_NAME = {
+    'Cuts':  3,   # 
+    'Fires': 1,   # 
+}
 
 # Tversky loss parameters (alpha=FN penalty, beta=FP penalty).
 # TVERSKY_DEFAULT applies to every class not named in _TVERSKY_BY_NAME,
@@ -82,9 +92,12 @@ else:
 # Build {class_id: (alpha, beta)} from CLASS_NAMES and _TVERSKY_BY_NAME.
 # Original classes (CLASS_GROUPING=None) all fall back to TVERSKY_DEFAULT.
 if CLASS_GROUPING is not None:
+    CLOSING_RADIUS_PARAMS = {k: _CLOSING_RADIUS_BY_NAME.get(v, CLOSING_RADIUS_DEFAULT)
+                      for k, v in CLASS_NAMES.items()}
     TVERSKY_PARAMS = {k: _TVERSKY_BY_NAME.get(v, TVERSKY_DEFAULT)
                       for k, v in CLASS_NAMES.items()}
 else:
+    CLOSING_RADIUS_PARAMS = {}
     TVERSKY_PARAMS = {}
 
 # Original BACDM data paths (update these paths if you have the data stored in a different location, or if you want to use a different dataset for training and testing)
@@ -100,8 +113,7 @@ Train_lb_path = os.path.join(working_dir, "training_data", "label")
 
 # OUtput model weights path (update this path if you want to save the trained model weights in a different location)
 WEIGHTS_DIR= os.path.join(working_dir, "bacdm", "bacdm_weights")
-WEIGHTS_PREFIX = "240a_cutsTversky_ema_W010402_LR01_G00311224_val_pCuts30"
-WEIGHTS_PREFIX = "teste"
+WEIGHTS_PREFIX = "model_vchips_v2_test30_close31_test_r02"
 Train_weight_path = os.path.join(WEIGHTS_DIR,WEIGHTS_PREFIX)  # OUTPUT prefix to pth and txt file names; see train.py # 权重保存的路径
 
 # 6 bands original weights path (encoder-only pretrained weights from BACDM paper)
@@ -135,14 +147,26 @@ Test_weight_path=r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5\bacdm\bacdm_weig
 Test_weight_path=r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5\bacdm\bacdm_weights\303_10bands_FS_0110101002_LR01_G00311224_A4510_20260423150715_68.pth"
 Test_weight_path=r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5\bacdm\bacdm_weights\303d_10b_tversky_ema_W010402_LR01_G00311224_val20260428135907_best.pth"
 Test_weight_path=r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5\bacdm\bacdm_weights\teste20260429163505_best.pth"
+Test_weight_path=r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5\bacdm\bacdm_weights\238c_cutsTversky_ema_W010402_LR01_G00311224_val_pCuts30_compact_16bits20260506184104_best.pth"
+Test_weight_path=r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5\bacdm\bacdm_weights\393c_cutsTversky_ema_W010402_LR01_G00311224_val_pCuts30_compact_16bits20260513155028_best.pth"
+Test_weight_path=r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5\bacdm\bacdm_weights\model_DGT_LIP_2606202620260526111421_best.pth"
+Test_weight_path= r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5\bacdm\bacdm_weights\model_vchips_v2_test30_close31_test20260614161801_26.pth"
+Test_weight_path= r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5\bacdm\bacdm_weights\model_vchips_v2_test30_close31_test_r0220260614224511_38.pth"
+Test_weight_path= r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5\bacdm\bacdm_weights\model_vchips_v2_test30_close31_test_r0220260614224511_38.pth"
+Test_weight_path= r"c:\Users\mlc\Downloads\temp\test_tif_to_hdf5\bacdm\bacdm_weights\model_vchips_v2_test30_close31_test_r0220260614224511_best.pth"
+
 
 # Input directory containing all available 16-band GeoTIFF files
 working_dir = r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5"
-# where before and after 6-channel geo-referenced tifs are stored
+# ----------------- Validation (guides checkpoint selection in train.py) -------
+Val_im_pathA = os.path.join(working_dir, "validation_data", "before")
+Val_im_pathB = os.path.join(working_dir, "validation_data", "after")
+Val_lb_path  = os.path.join(working_dir, "validation_data", "label")
+# ----------------- Test (held-out; only used after training is complete) ------
 Test_im_pathA = os.path.join(working_dir, "testing_data", "before")
 Test_im_pathB = os.path.join(working_dir, "testing_data", "after")
-Val_lb_path   = os.path.join(working_dir, "testing_data", "label")   # labels for validation during training
-# where predicted change maps will be saved (both as png and geotiff)
+Test_lb_path  = os.path.join(working_dir, "testing_data", "label")
+# where predicted change maps will be saved
 Test_det_path = os.path.join(working_dir, "testing_data", "predictions") # change this suffix if you want to save predictions in a different folder
 # chip_source_folder = os.path.join(working_dir, 'chips')
 # Temp directory to store the selected  16-band TIF files

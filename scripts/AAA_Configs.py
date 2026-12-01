@@ -37,6 +37,7 @@ PATIENCE = 10  # early stopping: halt if val Cuts F1 does not improve for this m
 #----------------------- weights for loss function
 ALPHA=0.45 #CE_loss vs DICE_loss weight in the overall objective function for training; you can experiment with different values for alpha to see how it affects training performance and model learning, especially in terms of how well the model learns from the imbalanced classes in your dataset; for example, if you find that the model is struggling to learn from the rarer classes, you might try increasing the weight of the dice loss (which can help with imbalanced data) by using a lower value for alpha, such as 0.5 or 0.3, to give more emphasis to the dice loss during training; conversely, if you find that the model is learning well from all classes and you want to prioritize overall accuracy, you might try a higher value for alpha, such as 0.9, to give more emphasis to the cross-entropy loss during training
 BOUNDARY_LOSS_WEIGHT=0.1
+COMPACT_LOSS_WEIGHT=0.05  # weight of the Cuts compactness loss in bacdm/train.py (fills holes inside predicted Cuts patches)
 
 # post processing with test.py
 MIN_PATCH_SIZE = 25   # minimum viable patch in pixels

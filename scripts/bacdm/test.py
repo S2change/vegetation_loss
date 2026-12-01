@@ -10,6 +10,11 @@ import numpy as np
 import AAA_Configs
 from bacdm.data.dataset_swin_GZ import MyTestData
 from bacdm.swin_ynet import Encoder
+from bacdm.postprocess import postprocess_prediction
+
+MIN_PATCH_SIZE         = getattr(AAA_Configs, 'MIN_PATCH_SIZE',         25)
+CLOSING_RADIUS_PARAMS  = getattr(AAA_Configs, 'CLOSING_RADIUS_PARAMS',  {})
+CLOSING_RADIUS_DEFAULT = getattr(AAA_Configs, 'CLOSING_RADIUS_DEFAULT',  1)
 
 # current time
 current_time = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
@@ -82,6 +87,9 @@ with torch.no_grad():
 
         # 5. Convert to uint8 (important for GeoTIFF and storage)
         image_np = image_np.astype('uint8')
+
+        # 5b. Post-process: morphological closing + small-patch removal
+        image_np = postprocess_prediction(image_np, MIN_PATCH_SIZE, CLOSING_RADIUS_PARAMS, CLOSING_RADIUS_DEFAULT)
 
         # 6. Save as GeoTIFF with geospatial metadata from the original input TIFF (assumption: read the geospatial metadata from the original input TIFF and apply it to the output GeoTIFF, so that the output GeoTIFF is properly georeferenced and can be used in GIS software or for further geospatial analysis; this also ensures that the output GeoTIFF has the same spatial resolution, coordinate reference system, and geotransform as the original input TIFF, which is important for accurate spatial alignment and analysis)
         orig_path = orig_path[0] 

@@ -36,6 +36,11 @@ from torchvision import transforms
 
 import AAA_Configs
 from swin_ynet import Encoder
+from postprocess import postprocess_prediction
+
+MIN_PATCH_SIZE         = getattr(AAA_Configs, 'MIN_PATCH_SIZE',         25)
+CLOSING_RADIUS_PARAMS  = getattr(AAA_Configs, 'CLOSING_RADIUS_PARAMS',  {})
+CLOSING_RADIUS_DEFAULT = getattr(AAA_Configs, 'CLOSING_RADIUS_DEFAULT',  1)
 from data.dataset_swin_GZ import _to_uint8   # reuse the 16→8-bit converter
 
 # ---------------------------------------------------------------------------
@@ -133,4 +138,6 @@ def predict_before_after_chips(before_batch, after_batch, model_or_path, device=
             if cuts_id is not None:
                 pred[probs[:, cuts_id] > cuts_threshold] = cuts_id
 
-    return pred.cpu().numpy().astype(np.uint8)
+    labels = pred.cpu().numpy().astype(np.uint8)
+    return np.stack([postprocess_prediction(labels[i], MIN_PATCH_SIZE, CLOSING_RADIUS_PARAMS, CLOSING_RADIUS_DEFAULT)
+                     for i in range(len(labels))])

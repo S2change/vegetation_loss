@@ -2,6 +2,7 @@ import sys
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 import tqdm
 import torch.optim as optim
 from torch.utils.data import DataLoader
@@ -15,6 +16,14 @@ from bacdm.swin_ynet import Encoder
 from bacdm.data.dataset_swin_GZ import MyData
 #from bacdm.my_scheduler import LR_Scheduler
 from bacdm import pytorch_dice
+from bacdm.postprocess import postprocess_prediction
+
+def _morph_close(x, k=9):
+    """Differentiable morphological closing via max-pool (dilation then erosion)."""
+    p = k // 2
+    dilated = F.max_pool2d(x, k, stride=1, padding=p)
+    return -F.max_pool2d(-dilated, k, stride=1, padding=p)
+
 
 if __name__ == '__main__':
 
@@ -67,8 +76,12 @@ if __name__ == '__main__':
     class_weights = torch.tensor(AAA_Configs.CLASS_WEIGHTS, dtype=torch.float32).cuda() # [1.0, 50.0, 100.0, 100.0, 5.0] too much for 1, 2, 3; [1.0, 20.0, 50.0, 50.0, 5.0] might be a good starting point; you can experiment with these weights to see how they affect training performance and model learning from the imbalanced classes in your dataset
     ce_loss = nn.CrossEntropyLoss(weight=class_weights, ignore_index=-100) # mc: added class weights to the loss function to help the model learn better from the imbalanced classes in our dataset, especially since we have a very high imbalance with Class 0 being much more prevalent than the other classes; these weights can be adjusted based on experimentation and the specific distribution of classes in your training data for potentially improved performance
     boundary_loss_fn = nn.BCEWithLogitsLoss()
-    BOUNDARY_LOSS_WEIGHT = getattr(AAA_Configs, 'BOUNDARY_LOSS_WEIGHT', 0.1)
-    ALPHA = getattr(AAA_Configs, 'ALPHA', 0.1)
+    BOUNDARY_LOSS_WEIGHT   = getattr(AAA_Configs, 'BOUNDARY_LOSS_WEIGHT',   0.1)
+    COMPACT_LOSS_WEIGHT    = getattr(AAA_Configs, 'COMPACT_LOSS_WEIGHT',    0.05)
+    ALPHA                  = getattr(AAA_Configs, 'ALPHA',                  0.1)
+    MIN_PATCH_SIZE         = getattr(AAA_Configs, 'MIN_PATCH_SIZE',         25)
+    CLOSING_RADIUS_PARAMS  = getattr(AAA_Configs, 'CLOSING_RADIUS_PARAMS',  {})
+    CLOSING_RADIUS_DEFAULT = getattr(AAA_Configs, 'CLOSING_RADIUS_DEFAULT',  1)
     #alpha=AAA_Configs.ALPHA # weight of the cross-entropy loss vs the dice loss in the overall objective function for training; you can experiment with different values for alpha to see how it affects training performance and model learning, especially in terms of how well the model learns from the imbalanced classes in your dataset; for example, if you find that the model is struggling to learn from the rarer classes, you might try increasing the weight of the dice loss (which can help with imbalanced data) by using a lower value for alpha, such as 0.5 or 0.3, to give more emphasis to the dice loss during training; conversely, if you find that the model is learning well from all classes and you want to prioritize overall accuracy, you might try a higher value for alpha, such as 0.9, to give more emphasis to the cross-entropy loss during training
 
     
@@ -106,7 +119,7 @@ if __name__ == '__main__':
 
 
     train_loader = DataLoader(MyData(im_path1, im_path2, lb_path), shuffle=True, batch_size=AAA_Configs.batch_size, pin_memory=True, num_workers=AAA_Configs.num_workers)
-    val_loader   = DataLoader(MyData(AAA_Configs.Test_im_pathA, AAA_Configs.Test_im_pathB, AAA_Configs.Val_lb_path), shuffle=False, batch_size=AAA_Configs.batch_size, pin_memory=True, num_workers=AAA_Configs.num_workers)
+    val_loader   = DataLoader(MyData(AAA_Configs.Val_im_pathA, AAA_Configs.Val_im_pathB, AAA_Configs.Val_lb_path), shuffle=False, batch_size=AAA_Configs.batch_size, pin_memory=True, num_workers=AAA_Configs.num_workers)
 
     losses0 = 0
     losses1 = 0
@@ -117,7 +130,7 @@ if __name__ == '__main__':
     losses10 = 0
     losses11 = 0
     losses_boundary = 0
-            
+    losses_compact  = 0
 
     print(len(train_loader))
 
@@ -130,9 +143,11 @@ if __name__ == '__main__':
             for k, v in model.state_dict().items():
                 ema_state[k].mul_(decay).add_(v.float().cpu(), alpha=1.0 - decay)
 
-    # --- best-checkpoint tracking (based on training Cuts F1 as a proxy) ---
-    cuts_class_id = next((k for k, v in AAA_Configs.CLASS_NAMES.items() if v == 'Cuts'), 1)
-    best_cuts_f1  = 0.0
+    # --- best-checkpoint tracking + early stopping ---
+    cuts_class_id    = next((k for k, v in AAA_Configs.CLASS_NAMES.items() if v == 'Cuts'), 1)
+    best_cuts_f1     = 0.0
+    patience         = getattr(AAA_Configs, 'PATIENCE', 10)
+    epochs_no_improve = 0
 
     loss_least = 100000
     for epoch_num in range(EPOCH):
@@ -181,6 +196,13 @@ if __name__ == '__main__':
             outputs = model(im1, im2)
             # outputs: (x_p, boundary_map, x_pre2, x_pre3, x_pre4)
 
+            # Compactness loss: fill interior of Cuts prediction cloud
+            prob_cuts    = torch.softmax(outputs[0], dim=1)[:, cuts_class_id:cuts_class_id+1]
+            closed       = _morph_close(prob_cuts.detach(), k=9)
+            vm_4d        = valid_mask.float().unsqueeze(1)
+            interior     = (prob_cuts.detach() > 0.25) & (closed > 0.35)
+            loss_compact = (torch.relu(closed - prob_cuts) * vm_4d * interior.float()).mean()
+
             loss0 = ce_loss(outputs[0], _mask_label(label0, valid_mask).long())
             loss1 = ce_loss(outputs[2], _mask_label(label1, vm64).long())
             loss2 = ce_loss(outputs[3], _mask_label(label2, vm32).long())
@@ -204,7 +226,10 @@ if __name__ == '__main__':
             #loss9 = iou_loss(deal(outputs[1]), label1)
             #loss10 = iou_loss(deal(outputs[2]), label2)
             #loss11 = iou_loss(deal(outputs[3]), label3)
-            loss = ALPHA * (loss0 + loss1 + loss2 + loss3) + (1 - ALPHA - BOUNDARY_LOSS_WEIGHT) * (loss8 + loss9 + loss10 + loss11) + BOUNDARY_LOSS_WEIGHT * loss_boundary
+            loss = (ALPHA * (loss0 + loss1 + loss2 + loss3)
+                    + (1 - ALPHA - BOUNDARY_LOSS_WEIGHT - COMPACT_LOSS_WEIGHT) * (loss8 + loss9 + loss10 + loss11)
+                    + BOUNDARY_LOSS_WEIGHT * loss_boundary
+                    + COMPACT_LOSS_WEIGHT  * loss_compact)
             
             loss_all = loss_all + loss.item()
             losses0 += loss0.item()
@@ -216,6 +241,7 @@ if __name__ == '__main__':
             losses10 += loss10.item()
             losses11 += loss11.item()
             losses_boundary += loss_boundary.item()
+            losses_compact  += loss_compact.item()
             
             optimizer.zero_grad()
             if not torch.isfinite(loss):
@@ -243,7 +269,7 @@ if __name__ == '__main__':
                     global_tp[c]     += np.sum((pred_batch_masked == c) & (label_batch_masked == c))
 
             # Free GPU tensors from this batch before next iteration
-            del outputs, loss, loss0, loss1, loss2, loss3, loss8, loss9, loss10, loss11, loss_boundary, boundary_label
+            del outputs, loss, loss0, loss1, loss2, loss3, loss8, loss9, loss10, loss11, loss_boundary, boundary_label, loss_compact
             if i_batch % 10 == 0:
                 torch.cuda.empty_cache()
             
@@ -256,7 +282,8 @@ if __name__ == '__main__':
                       '|', 'losses2: {:.3f}'.format(losses2), '|', 'losses3: {:.3f}'.format(losses3), '|',
                       'losses8: {:.3f}'.format(losses8), '|', 'losses9: {:.3f}'.format(losses9), '|',
                       'losses10: {:.3f}'.format(losses10), '|', 'losses11: {:.3f}'.format(losses11), '|',
-                      'losses_boundary: {:.3f}'.format(losses_boundary))
+                      'losses_boundary: {:.3f}'.format(losses_boundary), '|',
+                      'losses_compact: {:.3f}'.format(losses_compact))
                 losses0 = 0
                 losses1 = 0
                 losses2 = 0
@@ -266,6 +293,7 @@ if __name__ == '__main__':
                 losses10 = 0
                 losses11 = 0
                 losses_boundary = 0
+                losses_compact  = 0
             
             # 
         
@@ -294,16 +322,21 @@ if __name__ == '__main__':
             for im1_v, im2_v, lbl_v, _, _, _, vm_v in val_loader:
                 im1_v, im2_v = im1_v.cuda(), im2_v.cuda()
                 vm_v = vm_v.cuda()
-                out_v = model(im1_v, im2_v)
-                pred_v  = torch.argmax(out_v[0], dim=1).cpu().numpy()
-                lbl_v   = lbl_v.cpu().numpy()
-                vm_np_v = vm_v.cpu().numpy()
-                lbl_m  = lbl_v[vm_np_v]
-                pred_m = pred_v[vm_np_v]
-                for c in range(AAA_Configs.NUM_CLASSES):
-                    val_preds[c]  += np.sum(pred_m == c)
-                    val_labels[c] += np.sum(lbl_m  == c)
-                    val_tp[c]     += np.sum((pred_m == c) & (lbl_m == c))
+                out_v   = model(im1_v, im2_v)
+                pred_v  = torch.argmax(out_v[0], dim=1).cpu().numpy()  # (B, H, W)
+                lbl_v   = lbl_v.cpu().numpy()                          # (B, H, W)
+                vm_np_v = vm_v.cpu().numpy()                           # (B, H, W) bool
+                for i in range(pred_v.shape[0]):
+                    pred_i = pred_v[i].astype(np.uint8)
+                    pred_i[~vm_np_v[i]] = 255   # mark nodata so postprocess skips them
+                    pred_i = postprocess_prediction(
+                        pred_i, MIN_PATCH_SIZE, CLOSING_RADIUS_PARAMS, CLOSING_RADIUS_DEFAULT)
+                    lbl_m  = lbl_v[i][vm_np_v[i]]
+                    pred_m = pred_i[vm_np_v[i]]
+                    for c in range(AAA_Configs.NUM_CLASSES):
+                        val_preds[c]  += np.sum(pred_m == c)
+                        val_labels[c] += np.sum(lbl_m  == c)
+                        val_tp[c]     += np.sum((pred_m == c) & (lbl_m == c))
         model.train()
 
         val_precision = val_tp / (val_preds  + 1e-8)
@@ -335,12 +368,21 @@ if __name__ == '__main__':
 
             # Best checkpoint selected by validation Cuts F1 (not training F1)
             if val_cuts_f1 > best_cuts_f1:
-                best_cuts_f1 = val_cuts_f1
+                best_cuts_f1      = val_cuts_f1
+                epochs_no_improve = 0
                 best_path = f"{save_stem}_best.pth"
                 torch.save(cpu_state, best_path)
                 print(f"  *** New best val Cuts F1 {best_cuts_f1:.4f} — saved to {best_path}")
+            else:
+                epochs_no_improve += 1
+                print(f"  No improvement for {epochs_no_improve}/{patience} epochs")
 
         except Exception as e:
             print(f"Warning: Save failed at epoch {epoch_num}: {e}")
 
         scheduler.step()
+
+        if epochs_no_improve >= patience:
+            print(f"Early stopping triggered after {epoch_offset + epoch_num} epochs "
+                  f"(no val Cuts F1 improvement for {patience} consecutive epochs).")
+            break
