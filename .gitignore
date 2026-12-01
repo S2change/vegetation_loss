@@ -1,6 +1,8 @@
 **/.DS_Store
 **/__pycache__/
 .venv/
+# QGIS virtual environment created by qgis_vscode_settings/start_vscode_qgis_installation.bat
+qgis_vscode_settings/venv_osgeo/
 
 scripts/visualisations/raster_identification.py
 scripts/visualisations/raster_polygon_qa.py
