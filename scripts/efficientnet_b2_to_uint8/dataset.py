@@ -1,0 +1,132 @@
+"""
+dataset.py — data loading for the EfficientNet-B2 change-detection model.
+
+Each sample returns:
+  x      : (20, 256, 256) float32 tensor  — normalised before+after bands stacked
+  label  : (256, 256)     int64 tensor    — remapped class indices 0-2
+"""
+
+import os
+import random
+import numpy as np
+import rasterio
+import torch
+from torch.utils.data import Dataset, DataLoader, Subset
+import torchvision.transforms.functional as TF
+from PIL import Image
+
+import configs as C
+
+_REMAP = np.array(C.CLASS_REMAP, dtype=np.uint8)
+_MEAN  = torch.tensor(C.NORM_MEAN).view(-1, 1, 1)   # (10, 1, 1)
+_STD   = torch.tensor(C.NORM_STD).view(-1, 1, 1)
+
+
+def _read_tif(path):
+    """Return (H, W, C) uint16 numpy array."""
+    with rasterio.open(path) as src:
+        arr = src.read()               # (C, H, W)
+    if arr.shape[0] != C.NUM_BANDS:
+        raise ValueError(
+            f"Expected {C.NUM_BANDS} bands in {path!r}, got {arr.shape[0]}"
+        )
+    return arr.transpose(1, 2, 0)
+
+
+def _to_uint8(arr_hwc):
+    """Per-band quantile stretch (q0.02–q0.98) to uint8; nodata pixels → 255."""
+    result = np.zeros(arr_hwc.shape, dtype=np.uint8)
+    nodata = arr_hwc == C.NODATA_UINT16
+    for c in range(arr_hwc.shape[2]):
+        band  = arr_hwc[:, :, c].astype(np.float32)
+        valid = band[~nodata[:, :, c]]
+        if valid.size > 0:
+            lo, hi = np.quantile(valid, 0.02), np.quantile(valid, 0.98)
+            if hi > lo:
+                band = np.clip((band - lo) / (hi - lo) * 255.0, 0.0, 255.0)
+            else:
+                band[:] = 0.0
+        band[nodata[:, :, c]] = 255.0
+        result[:, :, c] = band.astype(np.uint8)
+    return result
+
+
+def chip_to_tensor(chip_hwc_uint16):
+    """Convert a (H, W, C) uint16 chip to a normalised (C, H, W) float32 tensor."""
+    u8 = _to_uint8(chip_hwc_uint16)
+    t  = torch.from_numpy(u8.transpose(2, 0, 1)).float() / 255.0
+    return (t - _MEAN) / _STD
+
+
+class ChangeDetectionDataset(Dataset):
+    def __init__(self, path_a, path_b, path_lb, augment=False):
+        self.augment = augment
+
+        exts = ('.tif', '.tiff', '.png')
+        files_a  = sorted(f for f in os.listdir(path_a)  if f.lower().endswith('.tif'))
+        files_b  = sorted(f for f in os.listdir(path_b)  if f.lower().endswith('.tif'))
+        files_lb = sorted(f for f in os.listdir(path_lb) if f.lower().endswith(exts))
+
+        assert len(files_a) == len(files_b) == len(files_lb), (
+            f"File count mismatch: {len(files_a)} before, "
+            f"{len(files_b)} after, {len(files_lb)} labels"
+        )
+
+        self.paths_a  = [os.path.join(path_a,  f) for f in files_a]
+        self.paths_b  = [os.path.join(path_b,  f) for f in files_b]
+        self.paths_lb = [os.path.join(path_lb, f) for f in files_lb]
+
+    def __len__(self):
+        return len(self.paths_a)
+
+    def _load_label(self, path):
+        lb = np.array(Image.open(path), dtype=np.uint8)  # (H, W)
+        nodata = lb == C.NODATA_UINT8
+        lb_safe = np.clip(lb, 0, len(_REMAP) - 1)        # safe index for remap
+        lb_remapped = _REMAP[lb_safe]
+        lb_remapped[nodata] = 255                         # restore nodata as ignore index
+        return torch.from_numpy(lb_remapped.astype(np.int64))   # (H, W) long
+
+    def __getitem__(self, idx):
+        img_a = chip_to_tensor(_read_tif(self.paths_a[idx]))   # (10, H, W)
+        img_b = chip_to_tensor(_read_tif(self.paths_b[idx]))   # (10, H, W)
+        label = self._load_label(self.paths_lb[idx])           # (H, W)
+
+        x = torch.cat([img_a, img_b], dim=0)                  # (20, H, W)
+
+        if self.augment:
+            if random.random() > 0.5:
+                x     = TF.hflip(x)
+                label = TF.hflip(label.unsqueeze(0)).squeeze(0)
+            if random.random() > 0.5:
+                x     = TF.vflip(x)
+                label = TF.vflip(label.unsqueeze(0)).squeeze(0)
+            k = random.randint(0, 3)
+            if k > 0:
+                x     = torch.rot90(x,     k, dims=(1, 2))
+                label = torch.rot90(label, k, dims=(0, 1))
+
+        return x, label
+
+
+def build_loaders(path_a, path_b, path_lb, batch_size, val_split, seed, num_workers=4):
+    # Compute a reproducible train/val split once
+    dummy = ChangeDetectionDataset(path_a, path_b, path_lb)
+    n     = len(dummy)
+    n_val = int(n * val_split)
+    g     = torch.Generator().manual_seed(seed)
+    idx   = torch.randperm(n, generator=g).tolist()
+    train_idx, val_idx = idx[n_val:], idx[:n_val]
+
+    train_ds = ChangeDetectionDataset(path_a, path_b, path_lb, augment=True)
+    val_ds   = ChangeDetectionDataset(path_a, path_b, path_lb, augment=False)
+
+    train_loader = DataLoader(
+        Subset(train_ds, train_idx), batch_size=batch_size,
+        shuffle=True, num_workers=num_workers, pin_memory=True,
+    )
+    val_loader = DataLoader(
+        Subset(val_ds, val_idx), batch_size=batch_size,
+        shuffle=False, num_workers=num_workers, pin_memory=True,
+    )
+    return train_loader, val_loader
