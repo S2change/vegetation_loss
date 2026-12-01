@@ -17,6 +17,8 @@ from pathlib import Path
 
 DATA_DIR = Path(r"C:\Users\mlc\Downloads\temp\test_tif_to_hdf5\S2_tiles_timestamps")
 
+CLOUD_THRESHOLD = 60.0   # CDSE scenes below this are expected in CNCA
+
 # ── Discover files and find matching pairs ─────────────────────────────────────
 def parse_stem(stem: str):
     """Return (source, year, tile) from a filename stem like 'cdse_2025_T29SMC'."""
@@ -56,7 +58,7 @@ first_key   = sorted(pairs)[0]
 year, tile  = first_key
 cdse_path, cnca_path = pairs[first_key]
 
-CLOUD_THRESHOLD = 60.0   # CDSE scenes below this are expected in CNCA
+
 
 def read_csv(path):
     with open(path, newline="") as fh:

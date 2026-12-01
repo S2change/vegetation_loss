@@ -136,7 +136,7 @@ def getTimeSeriesForMask(tif_names, tif_dates_ord, bandas_desejadas, vector_mask
         xs[:] = x_sel
         ys[:] = y_sel
 
-        ts = time.time()
+        ts = time.time() # just for the loop below, to check how long it takes to slice and save the data. We can optimize this part later if needed, but for now we want to make sure it works correctly and is not too slow.
 
         for t_idx in range(n_time):
             print("processing time step {}/{}. Time elapsed {}min".format(t_idx+1, n_time, round((time.time()-ts)/60,2)), end="\r")
@@ -198,7 +198,7 @@ def check_or_initialize_file(output_file, tiles, var, S2_tile, min_year, max_dat
         else:
             tif_names, tif_dates = read_tif_files_gee(S2_tile, tiles, max_date)
         tif_names = [os.path.join(tiles, i) for i in tif_names]
-        tif_dates_ord = [d.toordinal() for d in tif_dates]
+        tif_dates_ord = [d.toordinal() for d in tif_dates] # Convert datetime.date to ordinal format for easier storage and comparison. We can convert back to datetime later if needed.
 
         # Save tif_dates_ord as a numpy file for future use
         np.save(output_file.parent / 'tif_dates_ord.npy', np.array(tif_dates_ord))

@@ -1,3 +1,26 @@
+"""
+inspect_cnca_timestamps.py
+
+>>>> Takes a long time to process since it has to read all values from the hdf5 file <<<<
+
+Reads the 'original_timestamps' dataset from a per-tile HDF5 file (CNCA format)
+and writes a CSV summarising the selected timestamps together with their nodata
+statistics (total pixels, nodata count, nodata %).
+
+Selection modes (mutually exclusive):
+  --n N       Most recent N timestamps (default: N_TS = 600)
+  --year YEAR All timestamps for a given calendar year
+
+Output CSV columns:
+  rank, index, timestamp_ms, date, total_values, nodata_count, nodata_pct
+
+Output files are written to OUTPUT_DIR with names:
+  cnca_<N>_<TILE>.csv   or   cnca_<YEAR>_<TILE>.csv
+
+Usage:
+    python inspect_cnca_timestamps.py [--n N | --year YEAR]
+"""
+
 import argparse
 import csv
 import os

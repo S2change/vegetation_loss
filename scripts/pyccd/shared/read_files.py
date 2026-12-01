@@ -1,7 +1,8 @@
 from pyproj import Transformer
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timezone
+
 #%%
 def get_most_recent_file(directory, exclude_string=None):
     try:
@@ -127,7 +128,8 @@ def read_tif_files_gee(S2_tile, tiles, max_date, min_date=None):
         date_str = file[L:(L+13)]
         timestamp_ms = int(date_str)
         timestamp_sec = timestamp_ms / 1000
-        date_obj = datetime.utcfromtimestamp(timestamp_sec).date()
+        #date_obj = datetime.utcfromtimestamp(timestamp_sec).date()
+        date_obj = datetime.fromtimestamp(timestamp_sec, timezone.utc).date() # mlc 16 FEB 2026
         if (max_date is None or date_obj <= max_date.date()) and (min_date is None or date_obj >= min_date.date()):
             tiff_files.append(file)
     
@@ -139,7 +141,8 @@ def read_tif_files_gee(S2_tile, tiles, max_date, min_date=None):
     for date_str in dates:
         timestamp_ms = int(date_str)
         timestamp_sec = timestamp_ms / 1000
-        date_obj = datetime.utcfromtimestamp(timestamp_sec).date()
+        #date_obj = datetime.utcfromtimestamp(timestamp_sec).date()
+        date_obj = datetime.fromtimestamp(timestamp_sec, timezone.utc).date() # mlc 16 FEB 2026
         if (max_date is None or date_obj <= max_date.date()) and (min_date is None or date_obj >= min_date.date()):
             date_objects.append(date_obj)
     
