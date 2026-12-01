@@ -25,3 +25,8 @@ scripts/pybacdm/cpca070342024_shared/predict_pipeline/postprocess/CCDC_Mask_diss
 
 scripts/cpca070342024_shared/predict_pipeline/**/test_*.py
 scripts/cpca070342024_shared/predict_pipeline/inspect_hdf5.py
+
+# sample/example rasters kept only locally
+scripts/archive/**/*.tif
+# run log rewritten by qgis_ref_datasets_overall_describe.py
+scripts/data_exploration/explore_ref_dataset/_debug_log.txt
