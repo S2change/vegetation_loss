@@ -65,6 +65,10 @@ SCALE_FACTOR = 10000
 BATCH_SIZE   = 16
 NUM_EPOCHS   = 150
 PATIENCE = 25  # early stopping: halt if val score does not improve for this many epochs
+# Early stopping only from this epoch on: with the cosine schedule the learning rate is
+# still high (and the validation score noisy) in the first epochs, so an early lucky epoch
+# could otherwise end the run before the low-learning-rate phase. 0 = from the start.
+EARLY_STOP_START = 100
 LR_INIT      = 0.01
 LR_MIN       = 1e-4
 WEIGHT_DECAY = 5e-4

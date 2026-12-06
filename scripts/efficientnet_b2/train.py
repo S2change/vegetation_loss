@@ -326,8 +326,10 @@ def main():
             print("  No eligible epoch yet: early stopping waits")
         else:
             epochs_no_improve += 1
-            print(f"  No improvement for {epochs_no_improve}/{C.PATIENCE} epochs")
-            if epochs_no_improve >= C.PATIENCE:
+            print(f"  No improvement for {epochs_no_improve}/{C.PATIENCE} epochs"
+                  + ("" if epoch >= C.EARLY_STOP_START
+                     else f" (early stopping only from epoch {C.EARLY_STOP_START})"))
+            if epochs_no_improve >= C.PATIENCE and epoch >= C.EARLY_STOP_START:
                 print(f"Early stopping at epoch {epoch} "
                       f"(no val score improvement for {C.PATIENCE} consecutive epochs).")
                 results["summary"]["stopped_early"] = True
