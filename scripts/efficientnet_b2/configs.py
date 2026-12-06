@@ -1,9 +1,28 @@
 """
 configs.py — all hyper-parameters for the EfficientNet-B2 U-Net experiment.
 Mirrors the class structure of AAA_Configs.py but is self-contained.
+
+Two environment variables change the settings without editing this file, so
+one Slurm job array can run a grid of experiments (see train_array.sbatch):
+
+  EFFB2_RUN_NAME   name of the run. Checkpoints, test predictions and example
+                   PNGs then go to sub-folders named after the run, the
+                   results files carry the name, and training starts from
+                   ImageNet weights unless RESUME_CHECKPOINT is overridden.
+  EFFB2_OVERRIDES  JSON object {SETTING: value} applied at the end of this
+                   file, e.g.
+                     {"CLASS_WEIGHTS": [1.0, 2.0, 2.0],
+                      "TVERSKY_PARAMS": {"1": [0.5, 0.5]}, "SEED": 43}
+                   Dict settings are merged key by key (here the Fires entry
+                   of TVERSKY_PARAMS is kept). An unknown name is an error.
 """
 
+import json
 import os
+
+# ── Run name ──────────────────────────────────────────────────────────────────
+RUN_NAME = os.environ.get("EFFB2_RUN_NAME") or None
+_RUN_SUB = (RUN_NAME,) if RUN_NAME else ()
 
 # ── Data paths ────────────────────────────────────────────────────────────────
 # On Deucalion, set EFFB2_WORKDIR in the Slurm script; locally the Windows path is used.
@@ -17,11 +36,13 @@ VAL_PATH_LB   = os.path.join(working_dir, "validation_data", "label")
 TEST_PATH_A   = os.path.join(working_dir, "testing_data",    "before")
 TEST_PATH_B   = os.path.join(working_dir, "testing_data",    "after")
 TEST_PATH_LB  = os.path.join(working_dir, "testing_data",    "label")
-TEST_DET_PATH  = os.path.join(working_dir, "testing_data",  "predictions")
-EXAMPLES_DIR   = os.path.join(working_dir, "testing_data",  "examples_png")
+TEST_DET_PATH  = os.path.join(working_dir, "testing_data",  "predictions", *_RUN_SUB)
+EXAMPLES_DIR   = os.path.join(working_dir, "testing_data",  "examples_png", *_RUN_SUB)
 RESULTS_DIR    = os.path.join(working_dir, "results")   # one JSON file per train.py / test.py run (run_log.py)
-CHECKPOINT_DIR    = os.path.join(working_dir, "checkpoints_effb2")
-RESUME_CHECKPOINT = os.path.join(CHECKPOINT_DIR, "best_model.pth")  # set None to start from ImageNet
+CHECKPOINT_DIR    = os.path.join(working_dir, "checkpoints_effb2", *_RUN_SUB)
+# Weights to start training from; None = ImageNet. A named run starts from ImageNet,
+# so the runs of a sweep are comparable; otherwise training resumes from the last best model.
+RESUME_CHECKPOINT = None if RUN_NAME else os.path.join(CHECKPOINT_DIR, "best_model.pth")
 
 # ── Classes ───────────────────────────────────────────────────────────────────
 # Original 5 classes → 3 grouped classes (same grouping as bacdm)
@@ -44,28 +65,37 @@ SCALE_FACTOR = 10000
 BATCH_SIZE   = 16
 NUM_EPOCHS   = 150
 PATIENCE = 25  # early stopping: halt if val score does not improve for this many epochs
-VAL_SCORE_WEIGHTS = {'Cuts': 1, 'Fires': 0}  # weighted F1 used for model selection
 LR_INIT      = 0.01
 LR_MIN       = 1e-4
 WEIGHT_DECAY = 5e-4
 MOMENTUM     = 0.9
 SEED         = 42
 
+# ── Model selection (validation score) ───────────────────────────────────────
+# The best epoch maximises the F-beta score of VAL_SCORE_CLASS on validation_data
+# (after post-processing). beta < 1 weights precision more than recall:
+# 1.0 = F1, 0.5 = F0.5.
+VAL_SCORE_CLASS = 'Cuts'
+VAL_SCORE_BETA  = 0.5
+# Minimum validation F1 per class for an epoch to be eligible as best, e.g.
+# {'Fires': 0.80}; {} = no constraint. Early-stopping patience only starts
+# counting once an epoch has been eligible.
+VAL_MIN_F1 = {}
+
 # ── Loss ──────────────────────────────────────────────────────────────────────
 CLASS_WEIGHTS   = [1.0, 4.0, 2.0]   # Background, Cuts (rare), Fires
 CE_WEIGHT       = 0.5               # CE fraction; (1-CE_WEIGHT) → Tversky Dice
-# Per-class Tversky (alpha=recall weight, beta=precision weight)
+# Per-class Tversky (alpha weights false negatives → recall, beta weights false positives → precision)
 TVERSKY_PARAMS  = {1: (0.8, 0.2), 2: (0.5, 0.5)}
 TVERSKY_DEFAULT = (0.6, 0.4)
 
-# ── Post-processing ───────────────────────────────────────────────────────────
-CUTS_THRESHOLD         = 0.5   # if P(Cuts)  > threshold, force pixel to Cuts
-FIRES_THRESHOLD        = 0.8  # if P(Fires) ≤ threshold, revert Fires to Background; set None to disable
+# ── Class decision + post-processing ──────────────────────────────────────────
+# The class of a pixel is the most probable one, then:
+CUTS_THRESHOLD         = None  # if P(Cuts)  ≤ threshold, revert Cuts to Background; None = disabled
+FIRES_THRESHOLD        = 0.8   # if P(Fires) ≤ threshold, revert Fires to Background; None = disabled
 MIN_PATCH_SIZE         = 25    # remove connected components smaller than this (pixels)
 CLOSING_RADIUS_DEFAULT = 1
-_CLOSING_RADIUS_BY_NAME = {'Cuts': 3, 'Fires': 1}
-CLOSING_RADIUS_PARAMS  = {k: _CLOSING_RADIUS_BY_NAME.get(v, CLOSING_RADIUS_DEFAULT)
-                           for k, v in CLASS_NAMES.items()}
+CLOSING_RADIUS_BY_NAME = {'Cuts': 3, 'Fires': 1}   # override this one; CLOSING_RADIUS_PARAMS follows
 
 # ── Input ─────────────────────────────────────────────────────────────────────
 NUM_BANDS     = 10
@@ -81,3 +111,32 @@ CLASS_COLORS  = {
     1: (255, 165,   0, 200),   # Cuts       — orange
     2: (220,  20,  60, 200),   # Fires      — crimson
 }
+
+
+# ── Overrides from EFFB2_OVERRIDES ────────────────────────────────────────────
+def _like(current, value):
+    """Give a JSON value the shape of the current setting: int dict keys,
+    tuples instead of lists, and dicts merged key by key."""
+    if isinstance(current, dict) and isinstance(value, dict):
+        int_keys = bool(current) and all(isinstance(k, int) for k in current)
+        merged = dict(current)
+        for k, v in value.items():
+            k = int(k) if int_keys else k
+            merged[k] = _like(current.get(k), v)
+        return merged
+    if isinstance(current, tuple) and isinstance(value, list):
+        return tuple(value)
+    return value
+
+
+OVERRIDES = json.loads(os.environ.get("EFFB2_OVERRIDES") or "{}")
+for _name, _value in OVERRIDES.items():
+    if _name == "CLOSING_RADIUS_PARAMS":
+        raise KeyError("Override CLOSING_RADIUS_BY_NAME, not CLOSING_RADIUS_PARAMS")
+    if not _name.isupper() or _name not in globals():
+        raise KeyError(f"EFFB2_OVERRIDES: unknown setting {_name!r}")
+    globals()[_name] = _like(globals()[_name], _value)
+
+# Derived settings, computed after the overrides
+CLOSING_RADIUS_PARAMS = {k: CLOSING_RADIUS_BY_NAME.get(v, CLOSING_RADIUS_DEFAULT)
+                         for k, v in CLASS_NAMES.items()}

@@ -2,7 +2,7 @@
 run_log.py — helpers for the per-run results files written by train.py and test.py.
 
 Each run writes one JSON file to configs.RESULTS_DIR named
-    <YYYYmmdd_HHMMSS>[_job<SLURM_JOB_ID>]_<kind>.json      (kind = train | test)
+    <YYYYmmdd_HHMMSS>[_job<SLURM_JOB_ID>][_<RUN_NAME>]_<kind>.json   (kind = train | test | ppsweep)
 recording when and where it ran, the checkpoint(s) involved, the metrics and
 a snapshot of every setting in configs.py.
 
@@ -54,15 +54,20 @@ def run_info(started, device):
         "started": started.isoformat(timespec="seconds"),
         "host": platform.node(),
         "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
+        "slurm_array": (f"{os.environ['SLURM_ARRAY_JOB_ID']}_{os.environ['SLURM_ARRAY_TASK_ID']}"
+                        if os.environ.get("SLURM_ARRAY_JOB_ID") else None),
+        "run_name": C.RUN_NAME,
+        "overrides": C.OVERRIDES,
         "device": str(device),
         "gpu": torch.cuda.get_device_name(0) if device.type == "cuda" else None,
     }
 
 
 def results_path(started, kind):
-    """RESULTS_DIR/<YYYYmmdd_HHMMSS>[_job<id>]_<kind>.json (folder is created)."""
+    """RESULTS_DIR/<YYYYmmdd_HHMMSS>[_job<id>][_<RUN_NAME>]_<kind>.json (folder is created)."""
     job_id = os.environ.get("SLURM_JOB_ID")
-    name = started.strftime("%Y%m%d_%H%M%S") + (f"_job{job_id}" if job_id else "") + f"_{kind}.json"
+    name = (started.strftime("%Y%m%d_%H%M%S") + (f"_job{job_id}" if job_id else "")
+            + (f"_{C.RUN_NAME}" if C.RUN_NAME else "") + f"_{kind}.json")
     out_dir = Path(C.RESULTS_DIR)
     out_dir.mkdir(parents=True, exist_ok=True)
     return out_dir / name

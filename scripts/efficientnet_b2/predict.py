@@ -4,7 +4,7 @@ predict.py — Batch inference for EfficientNet-B2 U-Net change detection.
 Designed for HPC use where the model is loaded once and called repeatedly
 on batches of before/after 256×256 chips.  This file is self-contained:
 it does not import from dataset.py or model.py so it can be dropped into
-the HPC pipeline as-is.
+the HPC pipeline together with configs.py and postprocess.py.
 
 Input chips are expected as (H, W, C) uint16 arrays.  NODATA_UINT16 (65535)
 pixels are set to 0.0 in the tensor; the nodata mask is propagated to the
@@ -46,6 +46,7 @@ import torch
 import segmentation_models_pytorch as smp
 
 import configs as C
+from postprocess import probs_to_classes
 
 # ── Preprocessing ─────────────────────────────────────────────────────────────
 
@@ -133,21 +134,8 @@ def predict_before_after_chips(before_batch, after_batch, model_or_path,
     with torch.no_grad():
         logits = model(x)                        # (B, NUM_CLASSES, H, W)
         probs  = torch.softmax(logits, dim=1)
-        pred   = torch.argmax(probs, dim=1)      # (B, H, W)
-
-        if C.CUTS_THRESHOLD is not None:
-            cuts_id = next(
-                (k for k, v in C.CLASS_NAMES.items() if v == 'Cuts'), None
-            )
-            if cuts_id is not None:
-                pred[probs[:, cuts_id] > C.CUTS_THRESHOLD] = cuts_id
-
-        if getattr(C, 'FIRES_THRESHOLD', None) is not None:
-            fires_id = next(
-                (k for k, v in C.CLASS_NAMES.items() if v == 'Fires'), None
-            )
-            if fires_id is not None:
-                pred[(pred == fires_id) & (probs[:, fires_id] <= C.FIRES_THRESHOLD)] = 0
+        pred   = probs_to_classes(probs, C.CLASS_NAMES,
+                                  C.CUTS_THRESHOLD, C.FIRES_THRESHOLD)  # (B, H, W)
 
     labels = pred.cpu().numpy().astype(np.uint8)
     labels[nodata_mask] = C.NODATA_UINT8

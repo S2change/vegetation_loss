@@ -20,6 +20,7 @@ import matplotlib.patches as mpatches
 import configs as C
 from dataset import chip_to_tensor, _read_tif
 from model import build_model
+from postprocess import probs_to_classes
 
 
 # ── Load model ────────────────────────────────────────────────────────────────
@@ -57,13 +58,8 @@ def run_inference(before_path, after_path):
     with torch.no_grad():
         logits = model(x)
         probs  = torch.softmax(logits, dim=1)
-        preds  = logits.argmax(dim=1)
-        if C.CUTS_THRESHOLD is not None:
-            preds = torch.where(
-                probs[:, 1] > C.CUTS_THRESHOLD,
-                torch.ones_like(preds),
-                preds,
-            )
+        preds  = probs_to_classes(probs, C.CLASS_NAMES,
+                                  C.CUTS_THRESHOLD, C.FIRES_THRESHOLD)
     return preds[0].cpu().numpy()
 
 

@@ -1,2 +1,4 @@
 # Slurm job scripts must have Unix line endings, even when checked out on Windows
 *.sbatch text eol=lf
+# Grid files read by bash in Slurm array jobs
+*.tsv text eol=lf
