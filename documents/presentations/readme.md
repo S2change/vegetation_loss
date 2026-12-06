@@ -2,9 +2,20 @@
 
 ## 2026
 
-- 23 de fevereiro de 2026 (reunião DGT/ISA: ponto situação Hugo Costa, Mário Caetano, Manuel Campagnolo)
+- 24 de julho de 2026: sessão DGT de apresentação de resultados obtidos com financiamento do PRR (S2CHANGE: mapas de perdas recentes de floresta e mato) -- [visualizar pdf](2026/DGT_s2change_rn_com_FernandaCarmo_proj_DGT_PRR_24jul2026.pdf) ou [descarregar Power Point](2026/DGT_s2change_rn_com_FernandaCarmo_proj_DGT_PRR_24jul2026.pptx)
 
-  [Apresentação (Power Point)](https://ulisboa-my.sharepoint.com/:p:/g/personal/mlc_office365_ulisboa_pt/IQDURNhbmW2SQrFi8nPL0tsBAfloWxbFupcqW0wXhLyQJPk?e=cvkeCb)
+- 26 de maio de 2026: reunião DGT/LIP/ISA [apresentação ISA; diagrama para pipeline](2026/reuniao_DGT_LIP_ISA_26_maio_2026.md)
+
+- 11 de maio de 2026: reunião técnica LIP/ISA: ver relatório
+
+- 10 de maio de 2026: reunião DGT/LIP , com participação ISA no início
+
+- 6 de maio de 2026: relatório atividades abril e plano de trabalhos maio 2026, em resposta ao email de 30 de março de 2026 (Ricardo Pinho, DGT) -- [visualizar pdf](2026/relatorio_DGT_LIP_ISA_6_maio_2026.pdf) ou [descarregar Word](2026/relatorio_DGT_LIP_ISA_6_maio_2026.docx)
+
+- 25 de março de 2026 (reunião DGT/LIP) on-line
+
+  - [Relatório sumário](2026/reuniao_ISA_LIP_25_marco_2026.md)
+  - [Detalhes](https://www.notion.so/DGT-ISA-LIP-Technical-Session-HDF5-Code-Walkthrough-25-March-2026-32e70b5874e5812da74ddffdb5edb17e)
 
 - 11 de março de 2026 (reunião DGT/ISA/LIP/CNCA) on-line
 
@@ -42,22 +53,14 @@
 
     </details>
 
-- 25 de março de 2026 (reunião DGT/LIP) on-line
+- 23 de fevereiro de 2026 (reunião DGT/ISA: ponto situação Hugo Costa, Mário Caetano, Manuel Campagnolo)
 
-  - [Relatório sumário](https://github.com/S2change/vegetation_loss/tree/main/documents/presentations/2026)
-  - [Detalhes](https://www.notion.so/DGT-ISA-LIP-Technical-Session-HDF5-Code-Walkthrough-25-March-2026-32e70b5874e5812da74ddffdb5edb17e)
-
-- 6 de maio de 2026: relatório atividades abril e plano de trabalhos maio 2026, em resposta ao email de 30 de março de 2026 (Ricardo Pinho, DGT) -- [visualizar pdf ou descarregar Word](https://github.com/S2change/vegetation_loss/tree/main/documents/presentations/2026)
-
-- 10 de maio de 2026: reunião DGT/LIP , com participação ISA no início
-
-- 11 de maio de 2026: reunião técnica LIP/ISA: ver relatório
-- 26 de maio de 2026: reunião DGT/LIP/ISA [apresentação ISA; diagrama para pipeline](https://github.com/S2change/vegetation_loss/blob/main/documents/presentations/2026/reuniao_DGT_LIP_ISA_26_maio_2026.md)
+  [Apresentação (Power Point)](https://ulisboa-my.sharepoint.com/:p:/g/personal/mlc_office365_ulisboa_pt/IQDURNhbmW2SQrFi8nPL0tsBAfloWxbFupcqW0wXhLyQJPk?e=cvkeCb)
 
 ## 2025
 
 
-- (18 de junho de 2025) Reunião com DGT/CNCA: [Presentation (pdf)](https://github.com/S2change/vegetation_loss/tree/main/documents/presentations/2025)
+- (18 de junho de 2025) Reunião com DGT/CNCA: [Presentation (pdf)](2025/Reuniao_DGT_CNCA_ISA_18_junho_2025.pdf)
 
     <details>
     
@@ -65,7 +68,7 @@
     
       1. Tópicos:
       - Descrição do problema: deteção de alterações, classificação, validação. Ver [diagrama](https://ulisboa-my.sharepoint.com/:p:/r/personal/mlc_office365_ulisboa_pt/_layouts/15/Doc.aspx?sourcedoc=%7B8D41864A-55FD-482B-AC2B-518CFB2E24A6%7D&file=overview_s2change.pptx&action=edit&mobileredirect=true)
-      - (nov 2024) [Relatório sobre Processamento do PyCCD em plataforma de computação avançada (INCD)](../reports_sub_contracts/Entregavel_2.3.pdf)
+      - (nov 2024) [Relatório sobre Processamento do PyCCD em plataforma de computação avançada (INCD)](../reports_sub_contracts/Entregavel_2.3_manual_processar_PyCCD_em_INCD.pdf)
       - (fev 2025) [Relatório sobre Processamento do PyCCD em plataforma de computação avançada (MACC Deucalion)](../reports_sub_contracts/Entregavel_3.1.pdf)
       - Teste comparativo entre MACC e INCD com as configurações de desempenho ideais para 1 milhão de pixels:
         ![image](https://github.com/user-attachments/assets/902356a0-bcb9-403f-95d8-2aacd3424379)
@@ -87,20 +90,20 @@
 
 ## 2024
 
--  (20 fev 2024) [Base Dados Referência NVG](https://github.com/S2change/vegetation_loss/tree/main/documents/presentations/2024). Descrição e organização das tabelas da BDR NVG original.
-- (20 fev 2024)  [Deteção de alterações com CCD, ficheiro PPT](https://github.com/S2change/vegetation_loss/tree/main/documents/presentations/2024)
+- (4 de julho de 2024) [Reunião DGT/INCD/LIP](2024/reuniao_DGT_4_julho_2024.pdf). Descrição do problema de criação do produto de perdas de vegetação: dados de referência, dados de satélite, algoritmos (CCD, etapas de processamento), estimativa de recursos computacionais
+- (23 maio 2024) [PyCCD: Análise do desempenho e dos tempos de computação](2024/PPT_CCD_23maio2024.pdf). Discussão de diferentes formatos de input/output para uma máquina local (**não HPC**). Componentes do pyCCD mais exigentes em recursos computacionais. Estratágias para reduzir o tempo de computação (leitura dados, LASSO, ...)
+- (23 de maio de 2024) [Melhoramento da BDR NVG usando informação espetral](2024/Apresentacao_DatasCorte_DGT_23maio2024.pdf)  Implementação de técnicas baseadas nas quedas médias de NVDI em cada sub-talhão (posteriormente, o trabalho evoluiu para análise ao nível do pixel).
+
+-  (20 fev 2024) [Base Dados Referência NVG](2024/Apresentacao_BD_NVG_IS_20fev.pdf). Descrição e organização das tabelas da BDR NVG original.
+- (20 fev 2024)  [Deteção de alterações com CCD, ficheiro PPT](2024/PPT_CCD_20_fev_2024.pptx)
 
 <details markdown="block">
 <summary> Reunião DGT 20 fevereiro de 2024</summary>
 
-* Apresentação Sara Caetano. Resultados que permitem comparar a aplicação da metodologia de deteção de alterações (CCD), com o algoritmo Python pyccd, a imagens Sentinel-2 obtidas no GEE (com máscara de nuvens produzida pelo algoritmo S2cloudness) com as imagens Sentinel-2 préprocessadas pela Theia: [ficheiro powerpoint](documents/presentations/PPT_CCD_20fev.pptx)
-* Apresentação Inês Silveira sobre a base de dados de referência Navigator; análise em particular da distribuição de datas de cortes dentro do mesmo talhão e da possibilidade de associar um sub-talhão a cada data de corte; análise preliminar sobre a possibilidade de associar uma alteração de sinal a operações de rechega e outras [ficheiro pdf](documents/presentations/Apresentacao_BD_NVG_IS_20fev.pdf)
+* Apresentação Sara Caetano. Resultados que permitem comparar a aplicação da metodologia de deteção de alterações (CCD), com o algoritmo Python pyccd, a imagens Sentinel-2 obtidas no GEE (com máscara de nuvens produzida pelo algoritmo S2cloudness) com as imagens Sentinel-2 préprocessadas pela Theia: [ficheiro powerpoint](2024/PPT_CCD_20_fev_2024.pptx)
+* Apresentação Inês Silveira sobre a base de dados de referência Navigator; análise em particular da distribuição de datas de cortes dentro do mesmo talhão e da possibilidade de associar um sub-talhão a cada data de corte; análise preliminar sobre a possibilidade de associar uma alteração de sinal a operações de rechega e outras [ficheiro pdf](2024/Apresentacao_BD_NVG_IS_20fev.pdf)
 
 </details>
-
-- (23 maio 2024) [PyCCD: Análise do desempenho e dos tempos de computação](https://github.com/S2change/vegetation_loss/tree/main/documents/presentations/2024). Discussão de diferentes formatos de input/output para uma máquina local (**não HPC**). Componentes do pyCCD mais exigentes em recursos computacionais. Estratágias para reduzir o tempo de computação (leitura dados, LASSO, ...)
-- (23 de maio de 2024) [Melhoramento da BDR NVG usando informação espetral](https://github.com/S2change/vegetation_loss/tree/main/documents/presentations/2024)  Implementação de técnicas baseadas nas quedas médias de NVDI em cada sub-talhão (posteriormente, o trabalho evoluiu para análise ao nível do pixel).
-- (4 de julho de 2024) [Reunião DGT/INCD/LIP](https://github.com/S2change/vegetation_loss/tree/main/documents/presentations/2024). Descrição do problema de criação do produto de perdas de vegetação: dados de referência, dados de satélite, algoritmos (CCD, etapas de processamento), estimativa de recursos computacionais
 
 
 
