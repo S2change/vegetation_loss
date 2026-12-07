@@ -64,7 +64,7 @@ SCALE_FACTOR = 10000
 # ── Training ──────────────────────────────────────────────────────────────────
 BATCH_SIZE   = 16
 NUM_EPOCHS   = 150
-PATIENCE = 25  # early stopping: halt if val score does not improve for this many epochs
+PATIENCE = 25  # early stopping: halt if val score does not improve for this many epochs; None = no early stopping
 # Early stopping only from this epoch on: with the cosine schedule the learning rate is
 # still high (and the validation score noisy) in the first epochs, so an early lucky epoch
 # could otherwise end the run before the low-learning-rate phase. 0 = from the start.
@@ -74,6 +74,24 @@ LR_MIN       = 1e-4
 WEIGHT_DECAY = 5e-4
 MOMENTUM     = 0.9
 SEED         = 42
+# Exponential moving average of the weights, updated after every training batch;
+# validation and the saved checkpoints then use the averaged weights, which vary
+# less from epoch to epoch. With ~52 batches per epoch, 0.998 averages over
+# roughly the last 10 epochs. None = off (validate the raw weights).
+EMA_DECAY    = None
+
+# ── Augmentation (training chips only) ────────────────────────────────────────
+# Every training chip gets a random flip / 90° rotation (dataset.py). Radiometric
+# augmentation, applied separately to the before and the after image (to mimic
+# differences in atmosphere, illumination and sensor between the two dates):
+#   gain       reflectance × U(1-gain, 1+gain), one factor per image
+#   band_gain  plus × U(1-band_gain, 1+band_gain) per band
+#   offset     + U(-offset, offset) per image (reflectance units, 0-1)
+#   noise      + Gaussian noise with this standard deviation per pixel
+#   p          probability of augmenting each image
+# NoData pixels stay 0. None = off. Example:
+#   {"gain": 0.1, "band_gain": 0.03, "offset": 0.01, "noise": 0.005, "p": 0.8}
+RADIOMETRIC_AUG = None
 
 # ── Model selection (validation score) ───────────────────────────────────────
 # The best epoch maximises the F-beta score of VAL_SCORE_CLASS on validation_data

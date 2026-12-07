@@ -10,7 +10,8 @@ the best epoch and the fingerprints of the saved checkpoints. It is rewritten
 after every epoch, so it stays usable if the job hits its time limit.
 
 The best epoch maximises the validation F-beta of VAL_SCORE_CLASS among the
-epochs that reach VAL_MIN_F1 (configs.py).
+epochs that reach VAL_MIN_F1 (configs.py). With EMA_DECAY set, validation and
+the saved checkpoints use the moving average of the weights, not the raw ones.
 
 Resuming: after every epoch the complete training state (model, optimizer,
 learning-rate schedule, random generators, best score, early-stopping counter
@@ -34,6 +35,7 @@ import torch
 import torch.nn as nn
 from torch.optim import SGD
 from torch.optim.lr_scheduler import CosineAnnealingLR
+from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
 
 import configs as C
 import run_log
@@ -78,7 +80,9 @@ def val_score(va_m):
     return fbeta(prec, rec, C.VAL_SCORE_BETA), eligible
 
 
-def run_epoch(loader, model, ce_loss, dice_loss, optimizer, device, train):
+def run_epoch(loader, model, ce_loss, dice_loss, optimizer, device, train, ema=None):
+    """One pass over loader. Training also updates the weight average `ema`
+    (if any) after every optimizer step."""
     model.train(train)
     total_loss = 0.0
     all_preds, all_tgts = [], []
@@ -97,6 +101,8 @@ def run_epoch(loader, model, ce_loss, dice_loss, optimizer, device, train):
                 loss.backward()
                 nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
                 optimizer.step()
+                if ema is not None:
+                    ema.update_parameters(model)
 
             total_loss += loss.item()
 
@@ -214,6 +220,15 @@ def main():
         start_weights = {"type": "imagenet"}
         model = build_model(encoder_weights="imagenet").to(device)
         print("Starting from ImageNet pretrained weights")
+    # Exponential moving average of the weights (EMA_DECAY): validated and saved
+    # instead of the raw weights. use_buffers also averages the batch-norm statistics.
+    ema = (AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(C.EMA_DECAY), use_buffers=True)
+           if C.EMA_DECAY else None)
+    if ema is not None:
+        if state is not None:
+            ema.load_state_dict(state["ema"])   # saved by every run with EMA_DECAY set
+        print(f"Weight averaging: EMA decay {C.EMA_DECAY}")
+    eval_model = ema.module if ema is not None else model   # the weights validated and saved
     n_params = sum(p.numel() for p in model.parameters())
     print(f"Parameters: {n_params:,}")
 
@@ -273,6 +288,7 @@ def main():
         _atomic_save({
             "epoch": epoch, "finished": finished,
             "model": model.state_dict(), "optimizer": optimizer.state_dict(),
+            "ema": ema.state_dict() if ema is not None else None,
             "scheduler": scheduler.state_dict(), "rng": _rng_state(),
             "best_score": best_score, "epochs_no_improve": epochs_no_improve,
             "results_file": results_file, "results": results,
@@ -286,8 +302,8 @@ def main():
         if stop:
             break
         tr_loss, tr_m = run_epoch(train_loader, model, ce_loss, dice_loss,
-                                  optimizer, device, train=True)
-        va_loss, va_m = run_epoch(val_loader,   model, ce_loss, dice_loss,
+                                  optimizer, device, train=True, ema=ema)
+        va_loss, va_m = run_epoch(val_loader,   eval_model, ce_loss, dice_loss,
                                   None,         device, train=False)
         scheduler.step()
 
@@ -317,7 +333,7 @@ def main():
         if improved:
             best_score        = score
             epochs_no_improve = 0
-            _atomic_save(model.state_dict(), best_path)
+            _atomic_save(eval_model.state_dict(), best_path)
             print(f"  → Saved best model  (val score={best_score:.3f})")
             results["summary"].update(best_epoch=epoch, best_val_score=round(score, 4),
                                       best_val_metrics=_val_metrics_dict(va_m))
@@ -326,10 +342,14 @@ def main():
             print("  No eligible epoch yet: early stopping waits")
         else:
             epochs_no_improve += 1
-            print(f"  No improvement for {epochs_no_improve}/{C.PATIENCE} epochs"
-                  + ("" if epoch >= C.EARLY_STOP_START
-                     else f" (early stopping only from epoch {C.EARLY_STOP_START})"))
-            if epochs_no_improve >= C.PATIENCE and epoch >= C.EARLY_STOP_START:
+            if C.PATIENCE is None:
+                print(f"  No improvement for {epochs_no_improve} epochs (no early stopping)")
+            else:
+                print(f"  No improvement for {epochs_no_improve}/{C.PATIENCE} epochs"
+                      + ("" if epoch >= C.EARLY_STOP_START
+                         else f" (early stopping only from epoch {C.EARLY_STOP_START})"))
+            if (C.PATIENCE is not None and epochs_no_improve >= C.PATIENCE
+                    and epoch >= C.EARLY_STOP_START):
                 print(f"Early stopping at epoch {epoch} "
                       f"(no val score improvement for {C.PATIENCE} consecutive epochs).")
                 results["summary"]["stopped_early"] = True
@@ -338,7 +358,7 @@ def main():
         save_state(epoch, finished=False)
         save_results()
 
-    _atomic_save(model.state_dict(), last_path)
+    _atomic_save(eval_model.state_dict(), last_path)
     results["checkpoints"]["last"] = run_log.checkpoint_info(last_path)
     status = "early_stopped" if results["summary"]["stopped_early"] else "completed"
     results["run"]["status"] = status

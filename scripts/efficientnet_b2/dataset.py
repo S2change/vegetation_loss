@@ -44,6 +44,24 @@ def chip_to_tensor(chip_hwc_uint16):
     return torch.from_numpy(arr.transpose(2, 0, 1))
 
 
+def radiometric_augment(img, params):
+    """Random gain / per-band gain / offset / noise on one (bands, H, W) image in [0, 1]
+    (see RADIOMETRIC_AUG in configs.py). Pixels that are 0 in every band (NoData) stay 0."""
+    if torch.rand(()) >= params.get("p", 1.0):
+        return img
+    nodata = (img == 0).all(dim=0, keepdim=True)
+    g  = params.get("gain", 0.0)
+    bg = params.get("band_gain", 0.0)
+    o  = params.get("offset", 0.0)
+    sd = params.get("noise", 0.0)
+    n_bands = img.shape[0]
+    factor = (1 + g * (2 * torch.rand(()) - 1)) * (1 + bg * (2 * torch.rand(n_bands, 1, 1) - 1))
+    img = img * factor + o * (2 * torch.rand(()) - 1)
+    if sd > 0:
+        img = img + sd * torch.randn_like(img)
+    return img.clamp_(0.0, 1.0).masked_fill_(nodata, 0.0)
+
+
 class ChangeDetectionDataset(Dataset):
     def __init__(self, path_a, path_b, path_lb, augment=False):
         self.augment = augment
@@ -77,6 +95,10 @@ class ChangeDetectionDataset(Dataset):
         img_a = chip_to_tensor(_read_tif(self.paths_a[idx]))   # (10, H, W)
         img_b = chip_to_tensor(_read_tif(self.paths_b[idx]))   # (10, H, W)
         label = self._load_label(self.paths_lb[idx])           # (H, W)
+
+        if self.augment and C.RADIOMETRIC_AUG:                 # independently per date
+            img_a = radiometric_augment(img_a, C.RADIOMETRIC_AUG)
+            img_b = radiometric_augment(img_b, C.RADIOMETRIC_AUG)
 
         x = torch.cat([img_a, img_b], dim=0)                  # (20, H, W)
 
