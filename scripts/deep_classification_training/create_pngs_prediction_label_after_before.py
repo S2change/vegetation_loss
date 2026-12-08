@@ -19,16 +19,14 @@ import matplotlib.patches as mpatches
 
 import configs as C
 from dataset import chip_to_tensor, _read_tif
-from model import build_model
+from predict import load_model
 from postprocess import probs_to_classes
 
 
 # ── Load model ────────────────────────────────────────────────────────────────
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-model  = build_model(encoder_weights=None).to(device)
 weights_path = os.path.join(C.CHECKPOINT_DIR, "best_model.pth")
-model.load_state_dict(torch.load(weights_path, map_location=device))
-model.eval()
+model  = load_model(weights_path, device=device)   # architecture from model_info.json
 print(f"Loaded weights from {weights_path}")
 print(f"Device: {device}")
 

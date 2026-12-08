@@ -1,5 +1,5 @@
 """
-predict.py — Batch inference for EfficientNet-B2 U-Net change detection.
+predict.py — Batch inference for the U-Net change-detection models.
 
 Designed for HPC use where the model is loaded once and called repeatedly
 on batches of before/after 256×256 chips.  This file is self-contained:
@@ -13,6 +13,9 @@ output so those pixels are labelled NODATA_UINT8 (255) rather than a class.
 Public API
 ----------
 load_model(weights_path, device=None)  → nn.Module (eval mode)
+    The architecture is read from model_info.json in the folder of the weights
+    (written by train.py); without that file the network is U-Net /
+    efficientnet-b2, the architecture of all earlier checkpoints.
 
 predict_before_after_chips(
     before_batch, after_batch, model_or_path, device=None
@@ -35,6 +38,7 @@ postprocess.postprocess_prediction using configs.CLOSING_RADIUS_PARAMS and
 configs.MIN_PATCH_SIZE.
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -65,8 +69,38 @@ def _chip_to_tensor(arr_hwc):
 
 # ── Model ─────────────────────────────────────────────────────────────────────
 
+MODEL_INFO_FILE = "model_info.json"
+# Architecture of checkpoints saved before model_info.json existed
+DEFAULT_MODEL_INFO = {"arch": "Unet", "encoder": "efficientnet-b2", "decoder_attention": None}
+ARCHS = {"Unet": smp.Unet, "UnetPlusPlus": smp.UnetPlusPlus}
+
+
+def build_network(info, encoder_weights=None):
+    """smp network from {arch, encoder, decoder_attention} (see configs.py).
+
+    encoder_weights: "imagenet" (pretrained; smp adapts the first convolution
+    from 3 to 20 input channels) or None (random, before loading a checkpoint).
+    """
+    return ARCHS[info["arch"]](
+        encoder_name=info["encoder"],
+        encoder_weights=encoder_weights,
+        decoder_attention_type=info.get("decoder_attention"),
+        in_channels=C.NUM_BANDS * 2,   # 10 before + 10 after
+        classes=C.NUM_CLASSES,
+        activation=None,               # raw logits
+    )
+
+
+def read_model_info(weights_path):
+    """Architecture of a checkpoint: model_info.json next to it, else the default."""
+    path = Path(weights_path).parent / MODEL_INFO_FILE
+    if path.is_file():
+        return {**DEFAULT_MODEL_INFO, **json.loads(path.read_text())}
+    return dict(DEFAULT_MODEL_INFO)
+
+
 def load_model(weights_path, device=None):
-    """Load EfficientNet-B2 U-Net from a .pth checkpoint; return in eval mode.
+    """Load a model from a .pth checkpoint (a state_dict); return in eval mode.
 
     Parameters
     ----------
@@ -79,13 +113,7 @@ def load_model(weights_path, device=None):
     """
     if device is None:
         device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    model = smp.Unet(
-        encoder_name="efficientnet-b2",
-        encoder_weights=None,
-        in_channels=C.NUM_BANDS * 2,
-        classes=C.NUM_CLASSES,
-        activation=None,
-    ).to(device)
+    model = build_network(read_model_info(weights_path)).to(device)
     state = torch.load(weights_path, map_location=device, weights_only=False)
     model.load_state_dict(state)
     model.eval()

@@ -41,7 +41,8 @@ import configs as C
 import run_log
 from torch.utils.data import DataLoader
 from dataset import ChangeDetectionDataset
-from model import build_model
+from model import build_model, model_info
+from predict import MODEL_INFO_FILE
 from losses import build_losses, combined_loss
 from postprocess import postprocess_prediction, probs_to_classes
 
@@ -229,6 +230,10 @@ def main():
             ema.load_state_dict(state["ema"])   # saved by every run with EMA_DECAY set
         print(f"Weight averaging: EMA decay {C.EMA_DECAY}")
     eval_model = ema.module if ema is not None else model   # the weights validated and saved
+    # The architecture, next to the checkpoints, so predict.load_model can rebuild it
+    run_log.write_json(os.path.join(C.CHECKPOINT_DIR, MODEL_INFO_FILE), model_info())
+    print(f"Model: {C.ARCH} / {C.ENCODER}"
+          + (f" / decoder attention {C.DECODER_ATTENTION}" if C.DECODER_ATTENTION else ""))
     n_params = sum(p.numel() for p in model.parameters())
     print(f"Parameters: {n_params:,}")
 

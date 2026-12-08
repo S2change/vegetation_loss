@@ -1,0 +1,15 @@
+unet_b2_s42	{"ARCH": "Unet", "ENCODER": "efficientnet-b2", "DECODER_ATTENTION": null, "SEED": 42, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unet_b2_s43	{"ARCH": "Unet", "ENCODER": "efficientnet-b2", "DECODER_ATTENTION": null, "SEED": 43, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unet_b2_s44	{"ARCH": "Unet", "ENCODER": "efficientnet-b2", "DECODER_ATTENTION": null, "SEED": 44, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unet_b2_scse_s42	{"ARCH": "Unet", "ENCODER": "efficientnet-b2", "DECODER_ATTENTION": "scse", "SEED": 42, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unet_b2_scse_s43	{"ARCH": "Unet", "ENCODER": "efficientnet-b2", "DECODER_ATTENTION": "scse", "SEED": 43, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unet_b2_scse_s44	{"ARCH": "Unet", "ENCODER": "efficientnet-b2", "DECODER_ATTENTION": "scse", "SEED": 44, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unet_b3_s42	{"ARCH": "Unet", "ENCODER": "efficientnet-b3", "DECODER_ATTENTION": null, "SEED": 42, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unet_b3_s43	{"ARCH": "Unet", "ENCODER": "efficientnet-b3", "DECODER_ATTENTION": null, "SEED": 43, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unet_b3_s44	{"ARCH": "Unet", "ENCODER": "efficientnet-b3", "DECODER_ATTENTION": null, "SEED": 44, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unet_b4_s42	{"ARCH": "Unet", "ENCODER": "efficientnet-b4", "DECODER_ATTENTION": null, "SEED": 42, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unet_b4_s43	{"ARCH": "Unet", "ENCODER": "efficientnet-b4", "DECODER_ATTENTION": null, "SEED": 43, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unet_b4_s44	{"ARCH": "Unet", "ENCODER": "efficientnet-b4", "DECODER_ATTENTION": null, "SEED": 44, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unetpp_b2_s42	{"ARCH": "UnetPlusPlus", "ENCODER": "efficientnet-b2", "DECODER_ATTENTION": null, "SEED": 42, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unetpp_b2_s43	{"ARCH": "UnetPlusPlus", "ENCODER": "efficientnet-b2", "DECODER_ATTENTION": null, "SEED": 43, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}
+unetpp_b2_s44	{"ARCH": "UnetPlusPlus", "ENCODER": "efficientnet-b2", "DECODER_ATTENTION": null, "SEED": 44, "RESUME_CHECKPOINT": null, "PATIENCE": null, "VAL_MIN_F1": {"Fires": 0.9}}

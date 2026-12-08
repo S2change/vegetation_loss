@@ -61,6 +61,14 @@ CLASS_NAMES = {0: "Background", 1: "Cuts", 2: "Fires"}
 # are preserved so before/after signatures remain comparable.
 SCALE_FACTOR = 10000
 
+# ── Model architecture ────────────────────────────────────────────────────────
+# segmentation_models_pytorch decoder and encoder. Training writes these to
+# CHECKPOINT_DIR/model_info.json, and predict.load_model rebuilds the network
+# from that file (checkpoints without it are U-Net / efficientnet-b2).
+ARCH              = "Unet"              # "Unet" or "UnetPlusPlus"
+ENCODER           = "efficientnet-b2"   # e.g. "efficientnet-b3", "efficientnet-b4"
+DECODER_ATTENTION = None                # None or "scse" (spatial + channel attention in the decoder)
+
 # ── Training ──────────────────────────────────────────────────────────────────
 BATCH_SIZE   = 16
 NUM_EPOCHS   = 150
