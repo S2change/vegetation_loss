@@ -113,11 +113,14 @@ TVERSKY_DEFAULT = (0.6, 0.4)
 
 # ── Class decision + post-processing ──────────────────────────────────────────
 # The class of a pixel is the most probable one, then:
-CUTS_THRESHOLD         = None  # if P(Cuts)  ≤ threshold, revert Cuts to Background; None = disabled
+# (Cuts threshold 0.8, Cuts radius 1 and min size 100 were chosen with sweep_postprocess.py
+#  on validation_data, Dec 2026: on testing_data Cuts precision 0.670 -> 0.721, recall
+#  0.618 -> 0.588, Fires F1 unchanged; before: None / 3 / 25.)
+CUTS_THRESHOLD         = 0.8   # if P(Cuts)  ≤ threshold, revert Cuts to Background; None = disabled
 FIRES_THRESHOLD        = 0.8   # if P(Fires) ≤ threshold, revert Fires to Background; None = disabled
-MIN_PATCH_SIZE         = 25    # remove connected components smaller than this (pixels)
+MIN_PATCH_SIZE         = 100   # remove connected components smaller than this (pixels)
 CLOSING_RADIUS_DEFAULT = 1
-CLOSING_RADIUS_BY_NAME = {'Cuts': 3, 'Fires': 1}   # override this one; CLOSING_RADIUS_PARAMS follows
+CLOSING_RADIUS_BY_NAME = {'Cuts': 1, 'Fires': 1}   # override this one; CLOSING_RADIUS_PARAMS follows
 
 # ── Input ─────────────────────────────────────────────────────────────────────
 NUM_BANDS     = 10
