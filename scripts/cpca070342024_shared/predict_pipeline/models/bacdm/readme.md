@@ -57,7 +57,7 @@ generated uint16 chips — no real imagery needed.
 python test_predict_with_random_inputs.py
 
 # or from any other working directory
-python scripts/bacdm_predict/test_predict_with_random_inputs.py
+python scripts/archive/bacdm_predict/test_predict_with_random_inputs.py
 ```
 
 **Expected output**

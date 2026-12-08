@@ -24,8 +24,8 @@ NODATA_UINT8  = 255     # sentinel in prediction output
 # ── Post-processing ────────────────────────────────────────────────────────────
 # The Cuts threshold, the Cuts closing radius and the 100-pixel minimum patch (here
 # the tile floor MIN_TILE_PATCH_M2 = 10000 m^2, applied after voting) were
-# tuned with scripts/efficientnet_b2/sweep_postprocess.py on validation_data (Dec 2026;
-# same values as scripts/efficientnet_b2/configs.py). On testing_data, chip by chip:
+# tuned with scripts/deep_classification_training/sweep_postprocess.py on validation_data (Dec 2026;
+# same values as scripts/deep_classification_training/configs.py). On testing_data, chip by chip:
 # Cuts precision 0.670 -> 0.721, recall 0.618 -> 0.588, Fires F1 unchanged.
 # Previous values: CUTS_THRESHOLD None (0.5 "promote", which never changed a pixel),
 # Cuts radius 3, tile floor 5000 m^2.
@@ -46,7 +46,7 @@ CLOSING_RADII = {1: 1, 2: 1}
 MIN_TILE_PATCH_M2 = 10000
 
 # ── Per-class inference thresholds ─────────────────────────────────────────────
-# Same rule as scripts/efficientnet_b2/postprocess.probs_to_classes: the class of a
+# Same rule as scripts/deep_classification_training/postprocess.probs_to_classes: the class of a
 # pixel is the most probable one; then
 # Cuts pixels where P(Cuts) ≤ this value are reverted to Background.
 # Set to None to disable.

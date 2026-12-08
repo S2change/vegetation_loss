@@ -61,6 +61,10 @@ data
 
 ### Script
 
+`vchips_to_chips.py` creates the chips used for training, validation and testing (`training_data/`,
+`validation_data/`, `testing_data/`), 10 bands, 16-bit. The description below is of its first version,
+`vchips_to_training_chips.py` (6 bands, 8-bit), now in [archive/](archive/vchips_to_training_chips.py).
+
 `vchips_to_training_chips.py` reads vchips triplets and creates N=4 256*256 chips:
 
 1. Inputs: vchips in geotiff format
