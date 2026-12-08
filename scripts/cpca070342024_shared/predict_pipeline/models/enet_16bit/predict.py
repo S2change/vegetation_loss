@@ -93,7 +93,9 @@ def predict_before_after_chips(before_batch, after_batch, model_or_path,
                                device=None, return_confidence=False):
     """Segment a batch of before/after 256×256 chip pairs.
 
-    Returns RAW model output (argmax + any per-class threshold override).
+    Returns RAW model output (argmax, then the per-class thresholds: Cuts / Fires
+    pixels whose probability is ≤ CUTS_THRESHOLD / FIRES_THRESHOLD revert to
+    Background).
     Chip-level post-processing — per-class morphological closing and small-
     component removal — is applied downstream by predict_block.py via the
     shared block_postprocess.chip_records.postprocess_prediction, so every model
@@ -160,7 +162,7 @@ def predict_before_after_chips(before_batch, after_batch, model_or_path,
                 (k for k, v in C.CLASS_NAMES.items() if v == 'Cuts'), None
             )
             if cuts_id is not None:
-                pred[probs[:, cuts_id] > C.CUTS_THRESHOLD] = cuts_id
+                pred[(pred == cuts_id) & (probs[:, cuts_id] <= C.CUTS_THRESHOLD)] = 0
 
         if getattr(C, 'FIRES_THRESHOLD', None) is not None:
             fires_id = next(

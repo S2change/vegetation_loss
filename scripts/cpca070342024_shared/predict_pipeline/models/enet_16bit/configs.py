@@ -22,17 +22,33 @@ NODATA_UINT16 = 65535   # sentinel in input chips
 NODATA_UINT8  = 255     # sentinel in prediction output
 
 # ── Post-processing ────────────────────────────────────────────────────────────
-MIN_PATCH_SIZE = 25   # minimum viable patch in pixels
+# The Cuts threshold, the Cuts closing radius and the 100-pixel minimum patch were
+# tuned with scripts/efficientnet_b2/sweep_postprocess.py on validation_data (Dec 2026;
+# same values as scripts/efficientnet_b2/configs.py). On testing_data, chip by chip:
+# Cuts precision 0.670 -> 0.721, recall 0.618 -> 0.588, Fires F1 unchanged.
+# Previous values: CUTS_THRESHOLD None (0.5 "promote", which never changed a pixel),
+# Cuts radius 3, tile floor 5000 m^2.
+
+# Minimum patch in pixels for chip-level small-component removal. Not applied by
+# the distribute pipeline (predict_block.py closes chips with remove_small=False);
+# there the floors are MIN_PATCH_M2 (block) and MIN_TILE_PATCH_M2 (tile, below).
+MIN_PATCH_SIZE = 100
 CLOSING_RADIUS = 3    # morphological closing radius (fallback for unlisted classes)
 
 # Per-class closing radii — both chip-level and block-level closing read this
 # dict so the rule stays consistent.  Keys are grouped class IDs (1=Cuts, 2=Fires).
-CLOSING_RADII = {1: 3, 2: 1}
+CLOSING_RADII = {1: 1, 2: 1}
 
-# ── Per-class inference threshold ──────────────────────────────────────────────
-# Pixels where P(Cuts) exceeds this value are labelled Cuts even if not argmax.
-# Set to None to fall back to plain argmax for all classes.
-CUTS_THRESHOLD = 0.5
+# Tile-level (final) patch-area floor in m^2, used by submit_tile.sh when the
+# MIN_TILE_PATCH_M2 env var is unset: 10000 m^2 = 100 pixels at 10 m = MIN_PATCH_SIZE.
+MIN_TILE_PATCH_M2 = 10000
+
+# ── Per-class inference thresholds ─────────────────────────────────────────────
+# Same rule as scripts/efficientnet_b2/postprocess.probs_to_classes: the class of a
+# pixel is the most probable one; then
+# Cuts pixels where P(Cuts) ≤ this value are reverted to Background.
+# Set to None to disable.
+CUTS_THRESHOLD = 0.8
 
 # Fires pixels where P(Fires) ≤ this value are reverted to Background.
 # Set to None to disable.

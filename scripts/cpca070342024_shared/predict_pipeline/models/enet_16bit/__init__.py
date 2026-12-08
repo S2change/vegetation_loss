@@ -10,6 +10,8 @@ the distribute/ pipeline can swap models via the MODEL env var:
   <pkg>.CLOSING_RADII     per-class morphological closing radii, shared by
                           the chip-level and block-level closes
   <pkg>.CLOSING_RADIUS    fallback radius for classes absent from the dict
+  <pkg>.MIN_TILE_PATCH_M2 (optional) tile-level patch-area floor (m^2), used by
+                          submit_tile.sh when MIN_TILE_PATCH_M2 is unset
 
 Keep this module import-light (no torch/smp) — the pipeline imports it on
 the login node just to resolve defaults.
@@ -23,4 +25,4 @@ MODEL_DIR = _Path(__file__).resolve().parent
 # (= configs.Test_weight_path; place best_model.pth in weights/ first.)
 DEFAULT_WEIGHTS = MODEL_DIR / "weights" / "best_model.pth"
 
-from .configs import CLOSING_RADII, CLOSING_RADIUS  # noqa: E402
+from .configs import CLOSING_RADII, CLOSING_RADIUS, MIN_TILE_PATCH_M2  # noqa: E402

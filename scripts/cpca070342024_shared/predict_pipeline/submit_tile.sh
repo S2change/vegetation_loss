@@ -79,7 +79,9 @@
 #   MAX_CLUSTER_AMPLITUDE=10  clustering tuning (USE_DATE_CLUSTERS=1 only): max
 #                       span (days) a single cluster may cover.
 #   MIN_PATCH_M2=2500   block-level patch-area floor (m^2), firm.
-#   MIN_TILE_PATCH_M2=5000  master patch-area floor (m^2), post cross-block merge.
+#   MIN_TILE_PATCH_M2   master patch-area floor (m^2), post cross-block merge.
+#                       Default: the model package's MIN_TILE_PATCH_M2 if it
+#                       defines one (enet_16bit: 10000), else 5000.
 #   MAX_COMPOSITE_DAYS=45  symmetric day-window around each break date for
 #                       before/after compositing (set empty = unbounded).
 #   OUTPUT_CONFIDENCE=1 when on (default), also output a per-patch change
@@ -187,7 +189,7 @@ export VOTE_CLASSES="${VOTE_CLASSES:-1,2}"
 export VOTE_THRESHOLD="${VOTE_THRESHOLD:-2}"
 # Two-tier patch-area floors (block then master)
 export MIN_PATCH_M2="${MIN_PATCH_M2:-2500}"
-export MIN_TILE_PATCH_M2="${MIN_TILE_PATCH_M2:-5000}"
+# MIN_TILE_PATCH_M2 default is resolved from the model package below
 # Read window: clip the raw HDF5 timestep read to this date range BEFORE loading
 # the block into memory. Defaults to START_DATE/END_DATE so the read matches the
 # cluster window (HDF5s often hold timesteps far beyond END_DATE, which would
@@ -347,6 +349,15 @@ print(importlib.import_module('$MODEL').DEFAULT_WEIGHTS)
     )" || exit 1
 fi
 export WEIGHTS_PATH
+if [[ -z "${MIN_TILE_PATCH_M2:-}" ]]; then
+    MIN_TILE_PATCH_M2="$(
+        PYTHONPATH="$MODELS_DIR" "$VENV/bin/python" -c "
+import importlib
+print(getattr(importlib.import_module('$MODEL'), 'MIN_TILE_PATCH_M2', 5000))
+"
+    )" || exit 1
+fi
+export MIN_TILE_PATCH_M2
 if [[ ! -f "$WEIGHTS_PATH" ]]; then
     echo "Model weights not found: $WEIGHTS_PATH" >&2
     echo "(set WEIGHTS_PATH=... or place the checkpoint at the model's default path)" >&2

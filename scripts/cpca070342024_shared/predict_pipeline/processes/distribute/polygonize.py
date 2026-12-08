@@ -60,10 +60,8 @@ except ImportError as _exc:
 DEFAULT_CLOSING_RADII = getattr(_model_pkg, "CLOSING_RADII", {})
 # Fallback radius for classes absent from CLOSING_RADII.
 DEFAULT_CLOSING_RADIUS = int(getattr(_model_pkg, "CLOSING_RADIUS", 3))
-# Block-level minimum patch area (m^2). Patches smaller than this are
-# dropped at the per-block stage. 2500 m^2 = 25 px at 10 m/px, matching
-# the old per-chip MIN_PATCH_SIZE=25 floor.
-DEFAULT_MIN_AREA_M2 = 2500.0
+# The block-level minimum patch area comes from MIN_PATCH_M2 (predict_block.py),
+# passed to labels_to_polygons as min_area_m2.
 
 
 def close_labels(labels_2d: np.ndarray,
