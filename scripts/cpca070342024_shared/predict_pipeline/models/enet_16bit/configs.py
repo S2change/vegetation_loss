@@ -30,13 +30,11 @@ NODATA_UINT8  = 255     # sentinel in prediction output
 # Previous values: CUTS_THRESHOLD None (0.5 "promote", which never changed a pixel),
 # Cuts radius 3, tile floor 5000 m^2.
 
-# Chip-level small-component removal (pixels). NOT applied by the distribute
-# pipeline: predict_block.py closes chips with remove_small=False, because removing
-# small pieces before voting would drop candidate pixels of patches cut by the chip
-# edge or by a shift. Patch size is filtered only after voting: MIN_PATCH_M2 per
-# block, then MIN_TILE_PATCH_M2 per tile (below). Kept at the historical 25 as the
-# fallback of chip_records.postprocess_prediction(remove_small=True).
-MIN_PATCH_SIZE = 25
+# No chip-level patch-size filter: predict_block.py closes chips with
+# remove_small=False, because removing small pieces before voting would drop
+# candidate pixels of patches cut by the chip edge or by a shift. Patch size is
+# filtered only after voting: MIN_PATCH_M2 per block, then MIN_TILE_PATCH_M2 per
+# tile (below).
 CLOSING_RADIUS = 3    # morphological closing radius (fallback for unlisted classes)
 
 # Per-class closing radii — both chip-level and block-level closing read this
@@ -44,7 +42,7 @@ CLOSING_RADIUS = 3    # morphological closing radius (fallback for unlisted clas
 CLOSING_RADII = {1: 1, 2: 1}
 
 # Tile-level (final) patch-area floor in m^2, used by submit_tile.sh when the
-# MIN_TILE_PATCH_M2 env var is unset: 10000 m^2 = 100 pixels at 10 m = MIN_PATCH_SIZE.
+# MIN_TILE_PATCH_M2 env var is unset: 10000 m^2 = 100 pixels at 10 m.
 MIN_TILE_PATCH_M2 = 10000
 
 # ── Per-class inference thresholds ─────────────────────────────────────────────

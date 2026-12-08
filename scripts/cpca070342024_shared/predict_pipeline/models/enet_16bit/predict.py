@@ -33,11 +33,11 @@ import segmentation_models_pytorch as smp
 
 import configs as C
 
-# NOTE: chip-level post-processing (per-class morphological closing + small-
-# component removal) lives in block_postprocess.chip_records.postprocess_prediction,
-# shared across all models and applied by predict_block.py after this module
-# returns raw labels. configs.CLOSING_RADII / MIN_PATCH_SIZE feed it via the
-# efficientnet_b2 package (see efficientnet_b2/__init__.py).
+# NOTE: chip-level post-processing (per-class morphological closing) lives in
+# block_postprocess.chip_records.postprocess_prediction, shared across all models
+# and applied by predict_block.py after this module returns raw labels.
+# configs.CLOSING_RADII feeds it via this package (see enet_16bit/__init__.py).
+# Patch-size filtering happens only after voting (MIN_PATCH_M2, MIN_TILE_PATCH_M2).
 
 
 # ── Preprocessing ─────────────────────────────────────────────────────────────
