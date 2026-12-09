@@ -11,7 +11,9 @@ Each checkpoint is scored with two settings:
               (the best setting of the post-processing sweep of the current model)
 
 Checkpoints: CHECKPOINT_DIR/best_model.pth (the unnamed, current model) and
-best_model.pth / last_model.pth of every named run in checkpoints_effb2/.
+best_model.pth / last_model.pth of every named run in checkpoints_effb2/, except
+the cross-validation runs (cv_*), which were trained on part of validation_data
+and are scored by evaluate_cv.py.
 
 Writes RESULTS_DIR/<YYYYmmdd_HHMMSS>[_job<id>]_compare.csv and prints a table
 sorted by Cuts F1 on testing_data.
@@ -47,6 +49,8 @@ def checkpoints(pattern):
     for run in sorted(os.listdir(root)):
         if not os.path.isdir(os.path.join(root, run)) or not fnmatch.fnmatch(run, pattern):
             continue
+        if run.startswith("cv_") and not pattern.startswith("cv_"):
+            continue   # cross-validation runs were trained on validation_data: see evaluate_cv.py
         for kind in ("best", "last"):
             path = os.path.join(root, run, f"{kind}_model.pth")
             if os.path.isfile(path):

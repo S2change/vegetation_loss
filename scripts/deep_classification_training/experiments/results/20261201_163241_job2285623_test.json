@@ -1,0 +1,171 @@
+{
+  "run": {
+    "started": "2026-12-01T16:32:41",
+    "elapsed_s": 26.8,
+    "host": "gnx516.deucalion.macc.fccn.pt",
+    "slurm_job_id": "2285623",
+    "device": "cuda",
+    "gpu": "NVIDIA A100-SXM4-40GB"
+  },
+  "checkpoint": {
+    "path": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/checkpoints_effb2/best_model.pth",
+    "modified": "2026-12-01T16:17:36",
+    "sha256_12": "ffb49baf89e8"
+  },
+  "test_data": {
+    "chips": 180,
+    "chips_without_label": 0,
+    "pixels_evaluated": 11657029
+  },
+  "metrics": {
+    "overall_accuracy": 0.991,
+    "per_class": {
+      "Background": {
+        "precision": 0.9969,
+        "recall": 0.994,
+        "f1": 0.9955,
+        "iou": 0.991,
+        "label_pixels": 11036150
+      },
+      "Cuts": {
+        "precision": 0.6696,
+        "recall": 0.618,
+        "f1": 0.6428,
+        "iou": 0.4736,
+        "label_pixels": 46931
+      },
+      "Fires": {
+        "precision": 0.9069,
+        "recall": 0.9631,
+        "f1": 0.9342,
+        "iou": 0.8765,
+        "label_pixels": 573948
+      }
+    },
+    "confusion_matrix": {
+      "rows_label_cols_prediction": [
+        "Background",
+        "Cuts",
+        "Fires"
+      ],
+      "matrix": [
+        [
+          10970329,
+          14311,
+          51510
+        ],
+        [
+          12673,
+          29005,
+          5253
+        ],
+        [
+          21151,
+          0,
+          552797
+        ]
+      ]
+    }
+  },
+  "config": {
+    "BATCH_SIZE": 16,
+    "CE_WEIGHT": 0.5,
+    "CHECKPOINT_DIR": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/checkpoints_effb2",
+    "CHIP_SIZE": 256,
+    "CLASS_COLORS": {
+      "0": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "1": [
+        255,
+        165,
+        0,
+        200
+      ],
+      "2": [
+        220,
+        20,
+        60,
+        200
+      ]
+    },
+    "CLASS_NAMES": {
+      "0": "Background",
+      "1": "Cuts",
+      "2": "Fires"
+    },
+    "CLASS_REMAP": [
+      0,
+      1,
+      1,
+      0,
+      2
+    ],
+    "CLASS_WEIGHTS": [
+      1.0,
+      4.0,
+      2.0
+    ],
+    "CLOSING_RADIUS_DEFAULT": 1,
+    "CLOSING_RADIUS_PARAMS": {
+      "0": 1,
+      "1": 3,
+      "2": 1
+    },
+    "CUTS_THRESHOLD": 0.5,
+    "DISPLAY_BANDS": [
+      8,
+      3,
+      2
+    ],
+    "EXAMPLES_DIR": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/testing_data/examples_png",
+    "FIRES_THRESHOLD": 0.8,
+    "LR_INIT": 0.01,
+    "LR_MIN": 0.0001,
+    "MIN_PATCH_SIZE": 25,
+    "MOMENTUM": 0.9,
+    "NODATA_UINT16": 65535,
+    "NODATA_UINT8": 255,
+    "NUM_BANDS": 10,
+    "NUM_CLASSES": 3,
+    "NUM_EPOCHS": 150,
+    "NUM_ORIG_CLASSES": 5,
+    "PATIENCE": 25,
+    "RESULTS_DIR": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/results",
+    "RESUME_CHECKPOINT": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/checkpoints_effb2/best_model.pth",
+    "SCALE_FACTOR": 10000,
+    "SEED": 42,
+    "TEST_DET_PATH": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/testing_data/predictions",
+    "TEST_PATH_A": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/testing_data/before",
+    "TEST_PATH_B": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/testing_data/after",
+    "TEST_PATH_LB": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/testing_data/label",
+    "TRAIN_PATH_A": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/training_data/before",
+    "TRAIN_PATH_B": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/training_data/after",
+    "TRAIN_PATH_LB": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/training_data/label",
+    "TVERSKY_DEFAULT": [
+      0.6,
+      0.4
+    ],
+    "TVERSKY_PARAMS": {
+      "1": [
+        0.8,
+        0.2
+      ],
+      "2": [
+        0.5,
+        0.5
+      ]
+    },
+    "VAL_PATH_A": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/validation_data/before",
+    "VAL_PATH_B": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/validation_data/after",
+    "VAL_PATH_LB": "/projects/EEHPC-DEV-2025D03-088/manuelcampagnolo/effb2/data/validation_data/label",
+    "VAL_SCORE_WEIGHTS": {
+      "Cuts": 1,
+      "Fires": 0
+    },
+    "WEIGHT_DECAY": 0.0005
+  }
+}

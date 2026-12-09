@@ -6,12 +6,13 @@ Each sample returns:
   label  : (256, 256)     int64 tensor    — remapped class indices 0-2 (255 = nodata/ignore)
 """
 
+import json
 import os
 import random
 import numpy as np
 import rasterio
 import torch
-from torch.utils.data import Dataset, DataLoader, Subset
+from torch.utils.data import ConcatDataset, Dataset, DataLoader, Subset
 import torchvision.transforms.functional as TF
 from PIL import Image
 
@@ -63,7 +64,9 @@ def radiometric_augment(img, params):
 
 
 class ChangeDetectionDataset(Dataset):
-    def __init__(self, path_a, path_b, path_lb, augment=False):
+    def __init__(self, path_a, path_b, path_lb, augment=False, keep=None):
+        """keep: optional function chip stem → bool; only those chips are used
+        (the before, after and label files must then have the same stems)."""
         self.augment = augment
 
         exts = ('.tif', '.tiff', '.png')
@@ -75,6 +78,15 @@ class ChangeDetectionDataset(Dataset):
             f"File count mismatch: {len(files_a)} before, "
             f"{len(files_b)} after, {len(files_lb)} labels"
         )
+        if keep is not None:
+            stems = [os.path.splitext(f)[0] for f in files_a]
+            for other in (files_b, files_lb):
+                if stems != [os.path.splitext(f)[0] for f in other]:
+                    raise ValueError(f"before / after / label chip names differ in {path_a}")
+            idx = [i for i, s in enumerate(stems) if keep(s)]
+            files_a, files_b, files_lb = ([fs[i] for i in idx]
+                                          for fs in (files_a, files_b, files_lb))
+        self.stems = [os.path.splitext(f)[0] for f in files_a]
 
         self.paths_a  = [os.path.join(path_a,  f) for f in files_a]
         self.paths_b  = [os.path.join(path_b,  f) for f in files_b]
@@ -115,6 +127,40 @@ class ChangeDetectionDataset(Dataset):
                 label = torch.rot90(label, k, dims=(0, 1))
 
         return x, label
+
+
+def split_paths(split):
+    """(before, after, label) folders of a data split, e.g. 'training_data'."""
+    return tuple(os.path.join(C.working_dir, split, sub) for sub in ("before", "after", "label"))
+
+
+def load_cv_folds(path=None):
+    """The contents of CV_FOLDS_FILE (sweeps/make_cv_folds.py)."""
+    with open(path or C.CV_FOLDS_FILE) as f:
+        return json.load(f)
+
+
+def cv_datasets(fold, folds_file=None):
+    """(train, val) datasets of cross-validation fold `fold`: the pooled chips of
+    the folds file outside / inside that fold. Training chips are augmented."""
+    cv = load_cv_folds(folds_file)
+    if not 0 <= fold < cv["k"]:
+        raise ValueError(f"CV_FOLD {fold} is not in 0..{cv['k'] - 1}")
+    folds = cv["folds"]
+
+    def fold_of(stem):
+        if stem not in folds:
+            raise KeyError(f"Chip {stem} is not in {folds_file or C.CV_FOLDS_FILE}: "
+                           f"run sweeps/make_cv_folds.py again")
+        return folds[stem]
+
+    def part(in_fold, augment):
+        return ConcatDataset([
+            ChangeDetectionDataset(*split_paths(s), augment=augment,
+                                   keep=lambda stem: (fold_of(stem) == fold) == in_fold)
+            for s in cv["pool_splits"]])
+
+    return part(False, True), part(True, False)
 
 
 def build_loaders(path_a, path_b, path_lb, batch_size, val_split, seed, num_workers=4):

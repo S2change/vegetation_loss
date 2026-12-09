@@ -44,6 +44,14 @@ CHECKPOINT_DIR    = os.path.join(working_dir, "checkpoints_effb2", *_RUN_SUB)
 # so the runs of a sweep are comparable; otherwise training resumes from the last best model.
 RESUME_CHECKPOINT = None if RUN_NAME else os.path.join(CHECKPOINT_DIR, "best_model.pth")
 
+# ── Cross-validation ──────────────────────────────────────────────────────────
+# CV_FOLD = k (0 .. K-1): train on the chips of training_data + validation_data
+# that are not in fold k and validate on fold k; the folds are in CV_FOLDS_FILE
+# (written by sweeps/make_cv_folds.py, spatially grouped). None = the fixed
+# training_data / validation_data split.
+CV_FOLD       = None
+CV_FOLDS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sweeps", "cv_folds.json")
+
 # ── Classes ───────────────────────────────────────────────────────────────────
 # Original 5 classes → 3 grouped classes (same grouping as bacdm)
 #   orig 0 (Background), 3 (AgriLoss) → 0

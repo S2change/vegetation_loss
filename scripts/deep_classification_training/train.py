@@ -13,6 +13,10 @@ The best epoch maximises the validation F-beta of VAL_SCORE_CLASS among the
 epochs that reach VAL_MIN_F1 (configs.py). With EMA_DECAY set, validation and
 the saved checkpoints use the moving average of the weights, not the raw ones.
 
+With CV_FOLD set (configs.py), training uses the pooled training_data +
+validation_data chips outside that cross-validation fold and validates on the
+fold (sweeps/make_cv_folds.py, sweeps/make_cv_grid.py, evaluate_cv.py).
+
 Resuming: after every epoch the complete training state (model, optimizer,
 learning-rate schedule, random generators, best score, early-stopping counter
 and results so far) is saved to CHECKPOINT_DIR/resume_state.pth. Started again
@@ -40,7 +44,7 @@ from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
 import configs as C
 import run_log
 from torch.utils.data import DataLoader
-from dataset import ChangeDetectionDataset
+from dataset import ChangeDetectionDataset, cv_datasets
 from model import build_model, model_info
 from predict import MODEL_INFO_FILE
 from losses import build_losses, combined_loss
@@ -196,14 +200,18 @@ def main():
                     f"{state_path} was saved with different settings ({', '.join(diff)}).\n"
                     f"Restore them to continue that run, or delete the file to start over.")
 
-    train_loader = DataLoader(
-        ChangeDetectionDataset(C.TRAIN_PATH_A, C.TRAIN_PATH_B, C.TRAIN_PATH_LB, augment=True),
-        batch_size=C.BATCH_SIZE, shuffle=True, num_workers=4, pin_memory=True,
-    )
-    val_loader = DataLoader(
-        ChangeDetectionDataset(C.VAL_PATH_A, C.VAL_PATH_B, C.VAL_PATH_LB, augment=False),
-        batch_size=C.BATCH_SIZE, shuffle=False, num_workers=4, pin_memory=True,
-    )
+    if C.CV_FOLD is None:
+        train_ds = ChangeDetectionDataset(C.TRAIN_PATH_A, C.TRAIN_PATH_B, C.TRAIN_PATH_LB, augment=True)
+        val_ds   = ChangeDetectionDataset(C.VAL_PATH_A, C.VAL_PATH_B, C.VAL_PATH_LB, augment=False)
+        cv_info  = None
+    else:   # validate on fold CV_FOLD of the pooled training + validation chips
+        train_ds, val_ds = cv_datasets(C.CV_FOLD)
+        cv_info = {"fold": C.CV_FOLD, "folds_file": run_log.checkpoint_info(C.CV_FOLDS_FILE)}
+        print(f"Cross-validation fold {C.CV_FOLD} of {C.CV_FOLDS_FILE}")
+    train_loader = DataLoader(train_ds, batch_size=C.BATCH_SIZE, shuffle=True,
+                              num_workers=4, pin_memory=True)
+    val_loader = DataLoader(val_ds, batch_size=C.BATCH_SIZE, shuffle=False,
+                            num_workers=4, pin_memory=True)
     print(f"Train: {len(train_loader.dataset)}  Val: {len(val_loader.dataset)}")
 
     resume = getattr(C, 'RESUME_CHECKPOINT', None)
@@ -272,7 +280,7 @@ def main():
             "start_weights": start_weights,
             "data": {"train_chips": len(train_loader.dataset),
                      "val_chips": len(val_loader.dataset),
-                     "parameters": n_params},
+                     "parameters": n_params, "cv": cv_info},
             "summary": {"epochs_run": 0, "stopped_early": False,
                         "best_epoch": None, "best_val_score": None, "best_val_metrics": None},
             "checkpoints": {},
